@@ -34,6 +34,8 @@ Like the other adapters, this one registers itself at startup and is configured 
 | **Default env key** | `APOS_OPENAI_KEY` |
 | **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `caching`, `image` |
 
+`documentInput` is not among them, so a call carrying a document part, such as a PDF, needs a provider on another adapter.
+
 The label, key and capabilities above are this adapter's **defaults**, describing OpenAI — the service it points at when nothing tells it otherwise. An entry for any other service overrides them, which is what the next two sections are about.
 
 ## `openai` or `openai-compatible`?
@@ -47,7 +49,9 @@ The label, key and capabilities above are this adapter's **defaults**, describin
 Point this adapter at any compatible host and describe the service in the entry: its models, its effort rows, its capabilities.
 
 ::: warning Aliased entries bring their own tables
-An **aliased** entry — one whose `adapter` differs from its own name — describes a different service than the adapter's native one, so the adapter's native effort rows and model table **do not apply to it**. Supply your own `effort` rows, and your own `models` to get metadata and defaults.
+An **aliased** entry — one whose `adapter` differs from its own name — describes a different service than the adapter's native one, so the adapter's native effort rows **do not apply to it**. Supply your own `effort` rows, and your own `models` to get metadata and defaults.
+
+The adapter's own model table is still merged under the entry's, so [`modelCatalog()`](/reference/modules/ai.md#modelcatalog) lists the native OpenAI models for an aliased entry too. Route only to the models the service actually serves.
 
 If an aliased entry is the default provider and declares no effort rows, the default level resolves to nothing and the boot fails with a message saying exactly that.
 :::
@@ -156,7 +160,7 @@ Note that this is a module option, so it applies to every provider entry using t
 
 ## Models and effort
 
-This section describes what the adapter declares **for OpenAI**, its native service. An aliased entry — Groq, Ollama, anything from the section above — supplies its own models and effort rows, and none of the following applies to it.
+This section describes what the adapter declares **for OpenAI**, its native service. An aliased entry — Groq, Ollama, anything from the section above — supplies its own effort rows and models, and the effort rows below don't apply to it.
 
 ::: info
 Model lineups move with provider releases. These are what this version of the adapter declares, not a permanent contract. For the live answer in a running project, call [`apos.ai.modelCatalog()`](/reference/modules/ai.md#modelcatalog).
@@ -166,13 +170,13 @@ Default effort table as shipped:
 
 | Level | Model | Reasoning |
 |---|---|---|
-| `low` | `gpt-5.6-luna` | — |
-| `medium` | `gpt-5.6-terra` | — |
-| `high` | `gpt-5.6-sol` | — |
+| `low` | `gpt-6-luna` | — |
+| `medium` | `gpt-6.1-sol` | — |
+| `high` | `gpt-6.1-sol` | — |
 
 The `high` row carries no `reasoning`, unlike the [`openai`](/reference/modules/ai-adapter-openai.md) adapter's — the native service rejects reasoning beside tools in this dialect.
 
-All three text models declare a 1,050,000 context window, a `maxOutputTokens` of 128,000, and the reasoning vocabulary `none`, `low`, `medium`, `high`, `xhigh`, `max`.
+The text models are the same four as the `openai` adapter's: `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6-astra` and `gpt-5.6-terra`. Each declares a 1,050,000 context window and a `maxOutputTokens` of 128,000. Luna and Terra take the reasoning vocabulary `none`, `low`, `medium`, `high`, `xhigh`, `max`; Sol and Astra the same without `none`.
 
 Image models declared: `gpt-image-2` (seven ratios) and `gpt-image-1` (`1:1`, `3:2`, `2:3` only) — shared with the [`openai`](/reference/modules/ai-adapter-openai.md#image-generation) adapter, since the Images API is independent of the chat dialect.
 

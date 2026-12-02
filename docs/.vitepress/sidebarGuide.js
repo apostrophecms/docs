@@ -254,6 +254,10 @@ const sidebarGuide = [
         link: 'guide/headless-cms.md'
       },
       {
+        text: 'AI Assistant',
+        link: 'guide/ai-assistant.md'
+      },
+      {
         text: 'AI Clients and MCP',
         link: 'guide/mcp-server.md'
       },

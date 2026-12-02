@@ -216,31 +216,16 @@ An AI client that can also control a browser is told to use the site there only 
 
 ## Guiding the AI client
 
-When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. You can add guidance in three places:
+When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. The MCP server and the built-in assistant share that guidance, so you write it once:
 
-- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request, to the built-in assistant and MCP clients alike. See the first example below.
+- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request.
 - **A type's `aiWhen` option:** one line on when to use the type. It's listed in the instructions.
 - **A type's `aiHow` option:** longer rules for working with the type. The instructions mark the type, and the AI client reads the rules with `get_guidance` before working with it.
+- **A field's `aiHow` option:** how to fill that field. The AI client reads it with the type's fields.
 
-`aiHowMcp` adds rules for MCP clients only, after `aiHow`. Use it for advice that only makes sense for an outside client.
+[Guiding the assistant](/guide/ai-assistant.md#guiding-the-assistant) covers each one, with examples and advice on writing guidance that works.
 
-Site-wide guidance goes on `@apostrophecms/harness`, the module behind both the built-in assistant and the MCP server:
-
-<AposCodeBlock>
-
-```javascript
-export default {
-  options: {
-    guidance: 'This is the site of a children\'s library. Write for parents, in plain language. Every event needs an age range.'
-  }
-};
-```
-  <template v-slot:caption>
-    modules/@apostrophecms/harness/index.js
-  </template>
-</AposCodeBlock>
-
-Guidance for a type goes in that type's own options:
+One option is for MCP clients only: `aiHowMcp` adds rules for a type after its `aiHow`. Use it for advice that only makes sense for an outside client, such as how to bring in an image it generated itself:
 
 <AposCodeBlock>
 

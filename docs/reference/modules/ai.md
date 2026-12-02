@@ -15,7 +15,7 @@ const result = await self.apos.ai.generate(req, 'Summarize this page in one sent
 console.log(result.text);
 ```
 
-That call works against Anthropic, OpenAI, Google Gemini, or any OpenAI-compatible service, unchanged.
+That call works against Anthropic, OpenAI, Google Gemini, Amazon Bedrock, or any OpenAI-compatible service, unchanged.
 
 ## Three words to keep straight
 
@@ -37,6 +37,7 @@ AI is opt-in. Out of the box the engine ships no provider and no key, and `apos.
 - [`@apostrophecms/ai-adapter-openai`](/reference/modules/ai-adapter-openai.md)
 - [`@apostrophecms/ai-adapter-openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md)
 - [`@apostrophecms/ai-adapter-google`](/reference/modules/ai-adapter-google.md)
+- [`@apostrophecms/ai-adapter-bedrock`](/reference/modules/ai-adapter-bedrock.md) — Anthropic, OpenAI and other vendors' models through Amazon Bedrock
 - [`@apostrophecms/log`](/reference/modules/log.md) — where the engine's records go
 - [`@apostrophecms/notification`](/reference/modules/notification.md) — the transport behind background job progress
 
@@ -253,7 +254,7 @@ providers: {
 }
 ```
 
-**A key is required.** All four shipped adapters fail the boot when their provider entry resolves to no key. A local runtime with no authentication still needs one, so give it a project-defined variable holding any placeholder value.
+**A key is required.** Every shipped adapter fails the boot when its provider entry resolves to no key. A local runtime with no authentication still needs one, so give it a project-defined variable holding any placeholder value.
 
 ```bash
 export OLLAMA_KEY=ollama
@@ -329,9 +330,9 @@ Effort levels are the everyday routing vocabulary: feature code says how much th
 effort: {
   default: 'medium', // the level an effortless call lands on; 'medium' by default
   levels: {
-    low: { provider: 'anthropic', model: 'claude-haiku-4-5' },
-    medium: { provider: 'anthropic', model: 'claude-sonnet-5', reasoning: 'medium' },
-    high: { provider: 'openai', model: 'gpt-5.6-sol', reasoning: 'high' }
+    low: { provider: 'anthropic', model: 'claude-haiku-5-5' },
+    medium: { provider: 'anthropic', model: 'claude-sonnet-5-5', reasoning: 'medium' },
+    high: { provider: 'openai', model: 'gpt-6.1-sol', reasoning: 'high' }
   }
 }
 ```
@@ -416,7 +417,9 @@ Each adapter declares what its service offers. A provider entry can override any
 | `tools` | Yes — a call passing `tools` requires it. |
 | `structured` | Yes — a call passing `schema` requires it. |
 | `image` | Yes — `generateImage` requires it, and the image route is checked at boot. |
-| `imageInput`, `caching` | No — declarative metadata, readable via `modelCatalog()`. |
+| `imageInput` | Yes — a call whose messages carry an image part requires it, replayed messages included. |
+| `documentInput` | Yes — a call whose messages carry a document part, such as a PDF, requires it, replayed messages included. |
+| `caching` | No — declarative metadata, readable via `modelCatalog()`. |
 
 Routing a call to a provider that lacks the capability it needs is a clear `invalid` error, never a silent re-route to another provider.
 
@@ -468,7 +471,7 @@ Boolean flags follow the Apostrophe convention: the value is compared to the str
     effort: {
       default: 'low',
       levels: {
-        high: { provider: 'openai', model: 'gpt-5.6-sol', reasoning: 'high' }
+        high: { provider: 'openai', model: 'gpt-6.1-sol', reasoning: 'high' }
       }
     }
   }
@@ -628,7 +631,7 @@ One shape, always. Which fields are populated is what tells you what happened.
   suspended: [ /* the asks of handlers that paused the run */ ],
   finishReason: 'stop',
   usage: { inputTokens: 1200, outputTokens: 310, cacheReadTokens: 900, cacheWriteTokens: 0 },
-  model: 'claude-sonnet-5',
+  model: 'claude-sonnet-5-5',
   provider: 'anthropic'
 }
 ```
@@ -735,7 +738,7 @@ await self.apos.ai.generate(req, prompt, { effort: 'high' });
 // Pinned to one model - bypasses the routing table entirely
 await self.apos.ai.generate(req, prompt, {
   provider: 'anthropic',
-  model: 'claude-opus-5',
+  model: 'claude-opus-5-5',
   reasoning: 'max'
 });
 ```
@@ -1037,7 +1040,7 @@ const catalog = self.apos.ai.modelCatalog();
 //     anthropic: {
 //       label: 'Anthropic (Claude)',
 //       capabilities: { text: true, tools: true, … },
-//       models: { 'claude-sonnet-5': { label, contextWindow, maxOutputTokens, reasoning } }
+//       models: { 'claude-sonnet-5-5': { label, contextWindow, maxOutputTokens, reasoning } }
 //     }
 //   }
 // }
@@ -1176,13 +1179,14 @@ Two things this buys you beyond validation: the `description` on each property i
 |---|---|---|
 | `name` | ✓ | 1–64 letters, digits, `_` or `-`, starting with a letter — the intersection of the provider naming rules. Unique; re-registering overrides (last wins), so a project can replace a standard tool. |
 | `description` | ✓ | What the model chooses the tool by. Treat it as part of the prompt. |
-| `input` | ✓ | JSON Schema (draft 2020-12) with an object root. Sent to the provider. Declared `default` values are written into the arguments the handler receives when the model omits them — the transcript still records the call as the model made it. |
+| `input` | ✓ | JSON Schema (draft 2020-12) with an object root. Sent to the provider. Declared `default` values are written into the arguments the handler receives when the model omits them — the transcript still records the call as the model made it. May also be a function returning the schema, called once at activation, for a schema that depends on the site's configuration. |
 | `handler` | ✓ | An `async (req, args)` function, or a `'moduleName:methodName'` string resolved at activation. |
 | `schema` | | JSON Schema for the handler's *result*. Internal: never sent to the model. Validated on every call; the result is serialized for the model verbatim either way, never coerced. |
 | `kind` | | `'query'`, `'action'` (default) or `'agent'`. See [Kinds and scheduling](#kinds-and-scheduling). |
-| `tags` | | Strings to query the registry by. |
+| `tags` | | Strings to query the registry by. Some tags offer the tool to the built-in assistant and MCP clients — see [Tags that offer a tool to the assistant and MCP clients](#tags-that-offer-a-tool-to-the-assistant-and-mcp-clients). |
 | `label` | | Human-facing name for chat logs and activity trails; may be an i18n key. Defaults from the name (`find_pages` → `Find Pages`). Never sent to the model. |
 | `maxResultChars` | | Result-size budget in serialized characters. See [Errors in handlers](#errors-in-handlers). |
+| `summary` | | A `(args, result)` function describing what a call did, for a UI that shows it, such as the assistant's steps. See [Summaries](#summaries). Never sent to the model. |
 
 A fuller registration:
 
@@ -1198,8 +1202,10 @@ self.apos.ai.addTool({
   label: 'Find Pages',
 
   // Query the registry by these; a feature can then assemble its toolset
-  // with getTools({ tags: [ 'content' ] }) instead of naming tools one by one
-  tags: [ 'content', 'read' ],
+  // with getTools({ tags: [ 'page-tools' ] }) instead of naming tools one
+  // by one. Don't tag a tool `content`, `assistant` or `mcp` unless the
+  // built-in assistant or MCP clients should get it too
+  tags: [ 'page-tools', 'read' ],
 
   // A safety net on YOUR result: a size budget, so a broad search cannot
   // flood the context window. Over budget, the model is told the size and
@@ -1243,6 +1249,39 @@ self.apos.ai.addTool({
 - `'moduleName:methodName'` handlers resolve at activation, so registration order and module overrides do not matter.
 - Registering an existing name overrides it, last module wins — how a project replaces a tool it did not write.
 
+#### Summaries
+
+A tool's `summary` tells a UI what one call did, in terms a person reads: the assistant shows it on each step of a request. Without one, the UI shows the step with no summary.
+
+It's called with the arguments as the model gave them, and the result, which is `null` when the call failed or hasn't returned. It returns an array of items, each one of:
+
+- **A document:** `{ _id, title, locale, action }`. Only `_id` is required. A missing title is read from the document.
+- **A type:** `{ type, action }`. Only `type` is required.
+- **Text:** `{ text, title, type, locale }`. `text` is an i18n key or plain text, translated with the other properties as its interpolation values.
+
+`action` names what happened to a document or type, such as `'edited'` or `'published'`, from the list the UI knows. An item with an action the UI doesn't know shows without one.
+
+```javascript
+summary(args, result) {
+  return [ { _id: args._id, action: result ? 'edited' : null } ];
+}
+```
+
+### `removeTool(name)`
+
+Takes a tool out of the registry, so no call and no tag selection ever sees it. Use it to remove a standard tool the site shouldn't offer:
+
+```javascript
+export default {
+  init(self) {
+    // No image generation in the assistant on this site
+    self.apos.ai.removeTool('generate_image');
+  }
+};
+```
+
+A removal wins whatever the module order: a tool registered later under a removed name still never activates. Removing a name nobody registers does nothing. Like `addTool`, it must run before `apostrophe:ready`, so call it in `init`. Calling it later throws.
+
 ### `hasTool(name)` · `getTool(name)` · `getTools([options])`
 
 ```javascript
@@ -1260,9 +1299,25 @@ Treat the returned array and definitions as read-only — the registry hands out
 This is how a feature builds its toolset:
 
 ```javascript
-const tools = self.apos.ai.getTools({ tags: [ 'content' ] }).map(tool => tool.name);
+const tools = self.apos.ai.getTools({ tags: [ 'page-tools' ] }).map(tool => tool.name);
 await self.apos.ai.generate(req, { messages, tools });
 ```
+
+### Tags that offer a tool to the assistant and MCP clients
+
+Most tags are yours to choose. Four are read by core: the [built-in assistant](/guide/ai-assistant.md) and the [MCP server](/guide/mcp-server.md) each offer their model every tool with the tags they select.
+
+| A tool tagged… | The assistant | MCP clients |
+| --- | --- | --- |
+| `content` | ✓ | ✓ |
+| `assistant`, with or without `content` | ✓ | |
+| `mcp`, with or without `content` | | ✓ |
+| `browser`, with `content` or `assistant` | ✓ | |
+| none of `content`, `assistant` or `mcp` | | |
+
+So tag a tool `content` when you mean both to offer it, and `assistant` or `mcp` for just one. A tool tagged `mcp` never reaches the assistant, and one tagged `assistant` or `browser` never reaches MCP clients, whatever other tags it has. A tool with none of `content`, `assistant` or `mcp` is only used by your own `generate` calls.
+
+A tool that changes content should write through [`apos.aposHarness.writeDocuments()`](/reference/modules/harness.md#async-writedocuments-req-targets), so its changes are recorded and can be reverted like the standard tools'. See [Adding your own tools](/guide/ai-assistant.md#adding-your-own-tools).
 
 ### Kinds and scheduling
 
@@ -1491,7 +1546,7 @@ Why one record per response, rather than one per call:
   parentCallId: 'clabc…',      // the delegating call, on a subagent's records only
   kind: 'chat',                // 'chat' or 'image'
   provider: 'anthropic',
-  model: 'claude-sonnet-5',    // what answered, as the provider reported it
+  model: 'claude-sonnet-5-5',    // what answered, as the provider reported it
   step: 2,                     // the model turn within the call, counting from 1
   attempt: 1,                  // the retry attempt within that turn, counting from 1
   outcome: 'accepted',         // or 'rejected': billed, but retried or the call stopped
