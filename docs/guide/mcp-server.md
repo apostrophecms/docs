@@ -15,7 +15,7 @@ The AI client brings its own model. The MCP server never calls an AI service and
 
 ## Turning it on
 
-The server is off by default. Turn it on in `app.js`, and make sure the site has a `baseUrl`:
+The server is off by default. Turn it on in `app.js` with the module's top-level `enabled` property, beside `options` rather than inside it, and make sure the site has a `baseUrl`:
 
 <AposCodeBlock>
 
@@ -28,9 +28,8 @@ apostrophe({
   baseUrl: 'https://www.example.com',
   modules: {
     '@apostrophecms/mcp': {
-      options: {
-        enabled: true
-      }
+      // At the top level, not in `options`
+      enabled: true
     }
   }
 });
@@ -39,6 +38,8 @@ apostrophe({
     app.js
   </template>
 </AposCodeBlock>
+
+Without `enabled: true`, the MCP module isn't loaded at all. If you put `enabled` inside `options` by mistake, the server stays off, and the site logs a warning that shows where it goes.
 
 Turning the server on also turns on [`@apostrophecms/oauth`](/reference/modules/oauth.md), the site's OAuth 2.1 server, which handles signing in. You don't need to configure it.
 
@@ -61,15 +62,15 @@ https://www.example.com/api/v1/@apostrophecms/mcp
 
 ### Changing the defaults
 
-Both modules work without further configuration. To change a default, set options on either module, the same way as `enabled`. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
+Both modules work without further configuration. To change a default, set options on either module. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
 
 <AposCodeBlock>
 
 ```javascript
 modules: {
   '@apostrophecms/mcp': {
+    enabled: true,
     options: {
-      enabled: true,
       publish: false
     }
   },

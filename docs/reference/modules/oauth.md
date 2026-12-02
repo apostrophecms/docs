@@ -10,7 +10,7 @@ This module is the site's OAuth 2.1 authorization server. An outside client, suc
 
 It has no alias. Reach it as `apos.modules['@apostrophecms/oauth']`.
 
-The module turns itself on when another module accepts its tokens, which today means when the MCP server is on. You don't need to configure it.
+The module turns itself on when another module accepts its tokens, which today means when the MCP server is on. Until then, its routes answer 404. You don't need to configure it, and it has no setting to turn it on or off: to keep it off, leave the MCP server off.
 
 While it's on, the site needs a `baseUrl` (in `app.js` or `APOS_BASE_URL`) and must not use a `prefix`. Otherwise it refuses to start and says why.
 
@@ -26,7 +26,6 @@ Users see their connected clients under **Connected tools** in the user menu, an
 
 |  Property | Type | Description |
 |---|---|---|
-|`enabled` | Boolean | Unset, the server is on as soon as a module accepts its tokens. `false` keeps it off: the MCP server then accepts only the development token. `true` turns it on even when no module accepts its tokens. |
 |`accessTokenLifetime` | Integer | How long an access token lasts, in seconds. Defaults to `3600` (1 hour). The client gets a new one without asking the user, so this only limits how long a leaked token stays useful. Keep it short. |
 |`connectionLifetime` | Integer | How long a connection lasts from the moment the user approves it, in seconds, however often the client is used. After that the user approves the client again. Defaults to 30 days (`2592000`). |
 |`clientMetadataDocuments` | Boolean | Whether clients may identify themselves with a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/): a URL the site fetches to learn the tool's name and addresses. Defaults to `true`. Set it to `false` on hosts that allow no outbound requests. Tools then register with [Dynamic Client Registration](https://datatracker.ietf.org/doc/html/rfc7591) instead. |

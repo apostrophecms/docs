@@ -8,7 +8,17 @@ extends: '@apostrophecms/module'
 
 This module is the site's [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. It lets an outside AI client, such as Claude Code or another MCP client, work on the site's content with the same content tools as ApostropheCMS's built-in AI assistant. Each call runs as the user who connected the tool, with that user's permissions.
 
-The server is off by default. When it's on, it serves one route, `/api/v1/@apostrophecms/mcp`, for both current MCP clients and those on 2025 versions of the protocol. Users sign in through [`@apostrophecms/oauth`](/reference/modules/oauth.md), which this module turns on.
+The server is off by default. To turn it on, set the module's top-level `enabled` property to `true`, beside `options` rather than inside it:
+
+```javascript
+modules: {
+  '@apostrophecms/mcp': {
+    enabled: true
+  }
+}
+```
+
+Without it, the module isn't loaded, adds no routes and no tools, and doesn't turn on OAuth. When it's on, it serves one route, `/api/v1/@apostrophecms/mcp`, for both current MCP clients and those on 2025 versions of the protocol. Users sign in through [`@apostrophecms/oauth`](/reference/modules/oauth.md), which this module turns on.
 
 The module is registered in core. There's nothing to install.
 
@@ -18,7 +28,6 @@ For setting up and connecting clients, see [Connecting AI clients to the MCP ser
 
 |  Property | Type | Description |
 |---|---|---|
-|`enabled` | Boolean | `true` turns the server on. Defaults to `false`: the module then adds no routes and no tools. |
 |`title` | String | The server's name in MCP clients. Defaults to the site's `shortName`. |
 |`publish` | Boolean | Whether AI clients may publish drafts with `publish_document`, as far as the connected user may publish. Defaults to `true`. `false` removes the tool from the MCP server only: the built-in assistant keeps it. Types that publish on save still go live when written. |
 |`maxImageSize` | Integer | The largest image `save_image_to_media` accepts, in bytes. Defaults to the [attachment module's](/reference/modules/attachment.md) `maxSize` when that is a number of bytes, otherwise 10,000,000 (10 MB). See [Large images](#large-images). |
