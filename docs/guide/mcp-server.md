@@ -60,6 +60,54 @@ https://www.example.com/api/v1/@apostrophecms/mcp
 **Always give AI clients this full address,** not just the site's address. In our testing, claude.ai given only `https://www.example.com` never connected: it kept requesting the home page.
 :::
 
+### Checking that it's on
+
+Request the server's address without a token, and the authorization server's metadata:
+
+```bash
+curl -i https://www.example.com/api/v1/@apostrophecms/mcp
+curl -i https://www.example.com/.well-known/oauth-authorization-server
+```
+
+| Request | While the server is on | While it's off |
+|---|---|---|
+| The server's address, without a token | `401`, with a `WWW-Authenticate` header that tells the client where to sign in | `404` |
+| `/.well-known/oauth-authorization-server` | `200`, with `Content-Type: application/json` | `404` |
+
+Check the content type as well as the status. A `200` with `text/html` means something other than ApostropheCMS answered, usually an Astro frontend. See the next section.
+
+### Projects with an Astro frontend
+
+In a project that uses [`@apostrophecms/apostrophe-astro`](/guide/astro-essentials-overview.md), AI clients reach the site through Astro, which passes only some addresses on to ApostropheCMS. It passes everything under `/api/v1`, so the MCP server answers. It doesn't pass the `/.well-known/` addresses where clients find out how to sign in. Astro renders a page for those instead, so the client can't sign in and never connects.
+
+Add those addresses to `proxyRoutes` in `astro.config.mjs`:
+
+<AposCodeBlock>
+
+```javascript
+import { defineConfig } from 'astro/config';
+import apostrophe from '@apostrophecms/apostrophe-astro';
+
+export default defineConfig({
+  integrations: [
+    apostrophe({
+      aposHost: 'http://localhost:3000',
+      // ...
+      proxyRoutes: [
+        // Sign-in details for the MCP server's clients
+        '/.well-known/[...slug]'
+      ]
+    })
+  ]
+});
+```
+  <template v-slot:caption>
+    astro.config.mjs
+  </template>
+</AposCodeBlock>
+
+Set the ApostropheCMS site's `baseUrl` to the address people use, which is Astro's.
+
 ### Changing the defaults
 
 Both modules work without further configuration. To change a default, set options on either module. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
@@ -296,6 +344,8 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 **The site stops at startup, saying OAuth needs the site's `baseUrl`.** Set `baseUrl` in `app.js`, or the `APOS_BASE_URL` environment variable, to your site's address.
 
 **The site stops at startup, saying OAuth doesn't support a prefix.** The MCP server can't run on a site served under a `prefix` yet. Leave it turned off on that site for now.
+
+**The client never finishes signing in, on a project with an Astro frontend.** Astro is answering the `/.well-known/` addresses instead of passing them to ApostropheCMS. Add them to `proxyRoutes`, as in [Projects with an Astro frontend](#projects-with-an-astro-frontend).
 
 **The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
 
