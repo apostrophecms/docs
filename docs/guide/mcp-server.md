@@ -110,16 +110,18 @@ Set the ApostropheCMS site's `baseUrl` to the address people use, which is Astro
 
 ### Changing the defaults
 
-Both modules work without further configuration. To change a default, set options on either module. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
+Both modules work without further configuration. To change a default, set options on them. Whether AI clients may publish is set on the [harness](/reference/modules/harness.md#options), which both the MCP server and the built-in assistant work through. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
 
 <AposCodeBlock>
 
 ```javascript
 modules: {
   '@apostrophecms/mcp': {
-    enabled: true,
+    enabled: true
+  },
+  '@apostrophecms/harness': {
     options: {
-      publish: false
+      publishMcp: false
     }
   },
   '@apostrophecms/oauth': {
@@ -201,7 +203,7 @@ The server offers 21 tools. Most of them are the same tools ApostropheCMS's buil
 | `create_page` | Creates a page at a chosen place in the page tree. |
 | `create_piece` | Creates a piece. |
 | `update_document` | Changes fields of one or more documents, including a single widget or array item. Also changes Global Styles. |
-| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publish`](/reference/modules/mcp.md#options) option is `false`. |
+| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publishMcp`](/reference/modules/harness.md#options) option is `false`. |
 | `add_widgets` | Adds widgets to an area. |
 | `move_widgets` | Moves widgets within a document. |
 | `copy_widgets` | Copies widgets into an area of the same document or another. |
@@ -219,12 +221,12 @@ To list them without connecting a client, run:
 node app @apostrophecms/harness:list-tools --door=mcp
 ```
 
-This task shows the tools the site defines for AI clients, with the size of each definition. It doesn't apply the server's own filters, so it still lists `publish_document` when the `publish` option is `false`.
+This task shows the tools AI clients get, with the size of each definition. It lists the same tools as the server, so it leaves out `publish_document` when the `publishMcp` option is `false`.
 
 ### Drafts and publishing
 
 - **Writes go to the draft.** An editor reviews them in the CMS before they go live.
-- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` to `false`. Only editors can then publish what AI clients write. The built-in assistant can still publish.
+- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. That removes `publish_document`, so only editors can publish drafts AI clients write. It doesn't keep every write in the draft: types that are live as soon as they're written, below, still are. The built-in assistant can still publish, unless `publishAssistant` is also `false`.
 - **Some types are live as soon as they're written:** images, Global Styles, and any type that publishes on save or has no drafts.
 - **No tool archives or deletes a document.**
 
@@ -359,7 +361,7 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **A write is refused because the document changed.** Someone saved it after the client read it. The client should read it again, and ask before overwriting another user's change.
 
-**`publish_document` isn't listed.** The [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` is `false`.
+**`publish_document` isn't listed.** The [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` is `false`.
 
 **An image upload is refused as too large.** Raise the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Above about 12 MB, also raise `bodyParser.json.limit` in the [express module](/reference/modules/express.md#options), as shown in [Large images](/reference/modules/mcp.md#large-images): images arrive as base64, a third larger than the file.
 

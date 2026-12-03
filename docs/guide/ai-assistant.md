@@ -135,7 +135,7 @@ node app @apostrophecms/harness:list-tools --door=assistant
 ### Drafts, publishing and approvals
 
 - **Writes go to the draft.** An editor reviews them before they go live.
-- **Publishing happens only when the editor asks,** and the assistant asks them to confirm every time. It can only publish types the editor may publish.
+- **Publishing happens only when the editor asks,** and the assistant asks them to confirm every time. It can only publish types the editor may publish. To take publishing away from the assistant, set the [`publishAssistant`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. Writes to types that are live as soon as they're written still go live.
 - **Some types are live as soon as they're written:** images, Global Styles, and any type that publishes on save or has no drafts (`localized: false`).
 - **A change to many documents asks first.** When one step would change more documents than [`maxDocsWithoutConfirm`](/reference/modules/assistant.md#options), the editor sees the list and approves or declines it. Widgets and fields in one document count as one document.
 - **No tool archives or deletes a document, or moves a page to another place in the page tree.** It can place a page it creates, and move widgets.

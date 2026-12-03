@@ -22,6 +22,8 @@ The module is registered in core and always on. It does nothing on its own: its 
 |  Property | Type | Description |
 |---|---|---|
 |`guidance` | String | Text about the whole site, sent to the model with every request, by the assistant and the MCP server alike. Plain text, not an i18n key. Defaults to none. |
+|`publishAssistant` | Boolean | Whether the assistant may publish drafts with `publish_document`, as far as the editor may publish. Defaults to `true`. `false` removes the tool from the assistant only. It doesn't keep writes in the draft: types that publish on save or have no drafts still go live when written. |
+|`publishMcp` | Boolean | The same for [MCP clients](/reference/modules/mcp.md). Defaults to `true`. `false` removes `publish_document` from the MCP server only. |
 
 <AposCodeBlock>
 
@@ -84,6 +86,8 @@ A field type added with [`addFieldType()`](/guide/custom-schema-field-types.md) 
 ## Doors and tags
 
 The assistant and the MCP server are the harness's two doors. Each one selects tools from the AI engine by their tags: a tool that has any of the door's tags is offered, unless it also has a tag the door refuses. The `assistant` door selects `content` and `assistant` and refuses `mcp`. The `mcp` door selects `content` and `mcp` and refuses `assistant` and `browser`.
+
+Two more rules apply after the tags. The `mcp` door never offers an agent tool (`kind: 'agent'`), one that runs the site's own AI: an MCP client brings its own model. And a door whose publish option, [`publishAssistant` or `publishMcp`](#options), is `false` doesn't offer `publish_document`.
 
 | A tool tagged… | The assistant | MCP clients |
 | --- | --- | --- |
@@ -198,7 +202,7 @@ async handler(req, args) {
 
 ### `getDoorTools(door)`
 
-Returns the tool definitions a door offers the model, sorted by name: `'assistant'` or `'mcp'`. Call it once the site has started.
+Returns the tool definitions a door offers the model, sorted by name: `'assistant'` or `'mcp'`. This is the door's whole list, after its tags, the kinds it refuses and its publish option: the assistant and the MCP server offer these tools and no others. Call it once the site has started.
 
 ### `getInstructions(req, [sections])`
 
@@ -230,7 +234,7 @@ Returns a type's `aiHow`, followed by the door's own rules (`aiHowAssistant` or 
 
 Full command: `node app @apostrophecms/harness:list-tools [--door=assistant|mcp]`
 
-Lists the tools a door offers the model, with the size of each definition. Without `--door`, lists every door's. The MCP server's own filters aren't applied: `publish_document` is listed even when the MCP server's [`publish`](/reference/modules/mcp.md#options) option is `false`.
+Lists the tools a door offers the model, with the size of each definition. Without `--door`, lists every door's. The list is the one the door's clients get, so `publish_document` is left out when the door's [publish option](#options) is `false`.
 
 ### `print-instructions`
 
