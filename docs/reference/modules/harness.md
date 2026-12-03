@@ -52,6 +52,8 @@ Page, piece and widget types take these options:
 |`aiHowAssistant` | Rules for the assistant only, read after `aiHow`. |
 |`aiHowMcp` | Rules for MCP clients only, read after `aiHow`. |
 
+A widget type can have the same name as a page or piece type: an `article` piece type and its `article` widget, for example. Each one's options are read separately, and the instructions name the widget's line `article (widget)`, with `(page)` or `(piece)` on the other.
+
 <AposCodeBlock>
 
 ```javascript
@@ -216,9 +218,11 @@ const result = await self.apos.ai.generate(req, {
 });
 ```
 
-### `getTypeGuidance(type, [door])`
+### `getTypeGuidance(type, [door], [kind])`
 
 Returns a type's `aiHow`, followed by the door's own rules (`aiHowAssistant` or `aiHowMcp`), or `null` when there are none. Without a door, returns `aiHow` alone.
+
+`kind` is `'page'`, `'piece'` or `'widget'`. It matters only when a widget type has the same name as a page or piece type. Without it, the page or piece type's guidance is returned.
 
 ## Module tasks
 

@@ -209,9 +209,9 @@ providers: {
 | Field | Meaning |
 |---|---|
 | `adapter` | The registered adapter name. Omit it and the entry's own key is used as the adapter name — which is why `providers: { anthropic: {} }` works. Naming a different adapter makes the entry *aliased*; see [config-only providers](/reference/modules/ai-adapter-openai-compatible.md#a-new-provider-with-no-code-at-all). |
-| `envKey` | The environment variable the key is read from. Defaults to the adapter's own. |
+| `envKey` | The environment variable the key is read from. Defaults to the adapter's own, except for an aliased entry of [`openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md#a-new-provider-with-no-code-at-all), which has none. |
 | `baseUrl` | Endpoint override — the whole point of pointing a standard adapter at a different host. |
-| `models` | Per-model metadata, merged over the adapter's table, entry wins. See [Model metadata](#model-metadata). |
+| `models` | Per-model metadata, merged over the adapter's table, entry wins. An aliased entry of `openai-compatible` gets no adapter table, so its own is the whole list. See [Model metadata](#model-metadata). |
 | `effort` | Effort rows for this provider, `{ level: { model, reasoning? } }`. No `provider` key — the entry is the provider. |
 | `capabilities` | Booleans merged over the adapter's declaration, entry wins. Use it to say "this host cannot do images". |
 | *adapter settings* | Any extra key the entry's adapter declares — a service fact only that dialect knows. The `anthropic` adapter declares [`workspaceId`](#adapter-settings). Anything else fails the boot. |
@@ -254,18 +254,14 @@ providers: {
 }
 ```
 
-**A key is required.** Every shipped adapter fails the boot when its provider entry resolves to no key. A local runtime with no authentication still needs one, so give it a project-defined variable holding any placeholder value.
-
-```bash
-export OLLAMA_KEY=ollama
-```
+**A key is required.** Every shipped adapter fails the boot when its provider entry resolves to no key. A local runtime with no authentication still needs one, so give it an `apiKey`. Any string works.
 
 ```javascript
 providers: {
   ollama: {
     adapter: 'openai-compatible',
     baseUrl: 'http://localhost:11434/v1',
-    envKey: 'OLLAMA_KEY'
+    apiKey: 'ollama'
   }
 }
 ```
@@ -441,7 +437,7 @@ Routing a call to a provider that lacks the capability it needs is a clear `inva
 | `APOS_AI_MOCK` | `'1'` turns on mock mode. Read once at startup. |
 | `APOS_ANTHROPIC_KEY` | Default key variable for the `anthropic` adapter. |
 | `APOS_ANTHROPIC_WORKSPACE_ID` | The `anthropic` adapter's [`workspaceId` setting](#adapter-settings): the workspace requests act in, required by Anthropic with an identity-linked multi-workspace key. Overrides a configured `workspaceId`. |
-| `APOS_OPENAI_KEY` | Default for `openai` and `openai-compatible`. |
+| `APOS_OPENAI_KEY` | Default for `openai`. The `openai-compatible` adapter has no default variable. |
 | `APOS_GEMINI_KEY` | Default for `google`. |
 
 Boolean flags follow the Apostrophe convention: the value is compared to the string `'1'`, not tested for truthiness.

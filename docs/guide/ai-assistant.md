@@ -702,7 +702,7 @@ Every change it makes is recorded and marked as made by AI, and it can be revert
 
 **The assistant doesn't use my tool.** Check that it has the `content` tag, and that `list-tools --door=assistant` lists it. Then improve its `description`: the model chooses tools by it.
 
-**The assistant ignores my guidance for a type.** Run `print-instructions --door=assistant` and check that the type is listed with its `aiWhen`, and marked `(aiHow)` when it has rules. A type's `aiHow` is read only when the assistant works with that type.
+**The assistant ignores my guidance for a type.** Run `print-instructions --door=assistant` and check that the type is listed with its `aiWhen`, and marked `(aiHow)` when it has rules. A widget type with the same name as a page or piece type is listed separately, as `article (widget)`. A type's `aiHow` is read only when the assistant works with that type.
 
 **A write is refused because the document is being edited.** Someone else has the document open in edit mode or an editing dialog. Ask them to close it, then ask the assistant to try again.
 
