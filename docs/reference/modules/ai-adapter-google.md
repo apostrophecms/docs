@@ -114,11 +114,11 @@ Declared model metadata:
 
 Both text models accept documents up to 1,000 pages and 50 MB per file (`maxDocumentPages` and `maxDocumentBytes` in the model metadata).
 
-Image models declared: `gemini-3.1-flash-image`, `gemini-3-pro-image` and `gemini-3.1-flash-lite-image`. `gemini-3-pro-image` declares this ratio set:
+Image models declared: `gemini-nano-banana-2.1`, `gemini-3-pro-image` and `gemini-3.1-flash-lite-image`. `gemini-3-pro-image` declares this ratio set:
 
 `1:1`, `3:2`, `2:3`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`
 
-The two Flash image models declare the same set plus four banner ratios: `1:4`, `4:1`, `1:8` and `8:1`.
+`gemini-nano-banana-2.1` and `gemini-3.1-flash-lite-image` declare the same set plus four banner ratios: `1:4`, `4:1`, `1:8` and `8:1`.
 
 That is a wider set than the OpenAI image models declare, so a shape request is more likely to resolve to exactly what was asked for here.
 
