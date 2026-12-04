@@ -100,7 +100,7 @@ Unlike the key, a setting's variable name cannot be renamed with `envKey`. To re
     thinkingBudgets: { low: 1024, medium: 4096, high: 16384 },
     adaptiveModels: [
   'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
-  'claude-opus-5', 'claude-sonnet-5'
+  'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2'
 ]
   }
 }
@@ -135,7 +135,7 @@ A list of model names, nothing more:
 ```javascript
 adaptiveModels: [
   'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
-  'claude-opus-5', 'claude-sonnet-5'
+  'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2'
 ]
 ```
 
@@ -148,7 +148,7 @@ Ask for the wrong one and Anthropic rejects the request, so the adapter has to k
 
 #### When you would change it
 
-Only when you configure a model that the shipped list has never heard of. The default covers the models Apostrophe ships with, so most projects never touch this.
+Only when you configure a model that the shipped list has never heard of. The default covers the models Apostrophe ships with, plus Claude Fable 5.2 (`claude-fable-5-2`), so most projects never touch this. Fable 5.2 is in the list even though the adapter doesn't declare it, so a project that routes to it only needs step 1 below.
 
 Say Anthropic releases Opus 6 and you want to use it before Apostrophe ships support. That takes two edits in two different places, and both are needed:
 
@@ -189,7 +189,8 @@ apostrophe({
       options: {
         adaptiveModels: [
           'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
-          'claude-opus-5', 'claude-sonnet-5', 'claude-opus-6'
+          'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2',
+          'claude-opus-6'
         ]
       }
     }

@@ -114,7 +114,7 @@ Note `none` among the reasoning values of Luna and Terra: it is how a call turns
 
 Each text model also declares OpenAI's limit for files, counted over every file of a request: a `maxDocumentBytes` of 50 MB. OpenAI documents no page limit.
 
-Image models declared: `gpt-image-2` and `gpt-image-1`. They are **not** interchangeable on shape — see below.
+Image models declared: `gpt-image-2.6-sunburst`, for detailed images and editing, and `gpt-image-2.6-flare`, for fast iteration. See below.
 
 ## Image generation
 
@@ -130,7 +130,7 @@ This adapter declares the `image` capability, so it can serve the engine's [imag
     },
     image: {
       provider: 'openai',
-      model: 'gpt-image-2',
+      model: 'gpt-image-2.6-sunburst',
       aspect: 'landscape',
       quality: 'medium'
     }
@@ -140,14 +140,7 @@ This adapter declares the `image` capability, so it can serve the engine's [imag
 
 A requested `aspect` resolves to the nearest ratio the routed model declares, and the resolved ratio comes back on the result. See [`generateImage`](/reference/modules/ai.md#async-generateimage-req-prompt-options).
 
-**The two image models declare different ratios**, so the model you route to changes what a shape request can resolve to:
-
-| Model | Declared aspects |
-|---|---|
-| `gpt-image-2` | `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9`, `9:16` |
-| `gpt-image-1` | `1:1`, `3:2`, `2:3` only — these are its fixed sizes, the only ones it accepts |
-
-An `aspect` of `16:9` on `gpt-image-1` therefore resolves to whichever of its three it is nearest, not to `16:9`. Read the resolved value back from `result.aspect` rather than assuming the request was honored.
+Both models declare these ratios: `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9` and `9:16`. A request for any other shape, such as `21:9`, resolves to the nearest of these. Read the resolved value back from `result.aspect` rather than assuming the request was honored.
 
 Both models are shared with the [`openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md) adapter: image generation is the Images API, a REST surface independent of the chat dialect, so the two adapters make the same call.
 

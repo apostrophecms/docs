@@ -185,7 +185,7 @@ The `high` row carries no `reasoning`, unlike the [`openai`](/reference/modules/
 
 The text models are the same four as the `openai` adapter's: `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6-astra` and `gpt-5.6-terra`. Each declares a 1,050,000 context window and a `maxOutputTokens` of 128,000. Luna and Terra take the reasoning vocabulary `none`, `low`, `medium`, `high`, `xhigh`, `max`; Sol and Astra the same without `none`.
 
-Image models declared: `gpt-image-2` (seven ratios) and `gpt-image-1` (`1:1`, `3:2`, `2:3` only) — shared with the [`openai`](/reference/modules/ai-adapter-openai.md#image-generation) adapter, since the Images API is independent of the chat dialect.
+Image models declared: `gpt-image-2.6-sunburst` and `gpt-image-2.6-flare` (seven ratios each), shared with the [`openai`](/reference/modules/ai-adapter-openai.md#image-generation) adapter, since the Images API is independent of the chat dialect.
 
 ## Adjusting the adapter
 

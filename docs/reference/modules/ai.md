@@ -349,7 +349,7 @@ Image generation is routed separately, because the model that writes your copy i
 ```javascript
 image: {
   provider: 'openai',
-  model: 'gpt-image-2',
+  model: 'gpt-image-2.6-sunburst',
   aspect: 'landscape', // default shape for calls that don't say
   quality: 'medium'    // default spend for calls that don't say
 }
