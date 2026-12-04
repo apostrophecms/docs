@@ -31,10 +31,22 @@ Like the other adapters, this one registers itself at startup and is configured 
 |---|---|
 | **Adapter name** | `openai-compatible` — the value a provider entry's `adapter` names |
 | **Label** | OpenAI Completions |
-| **Default env key** | `APOS_OPENAI_KEY` |
+| **Default env key** | None. Every entry names its own key with `apiKey` or `envKey`. |
 | **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `caching`, `image` |
 
-The label, key and capabilities above are this adapter's **defaults**, describing OpenAI — the service it points at when nothing tells it otherwise. An entry for any other service overrides them, which is what the next two sections are about.
+`documentInput` is not among them, so a call carrying a document part, such as a PDF, needs a provider on another adapter.
+
+The capabilities above, and the [models and effort rows](#models-and-effort), describe OpenAI, the service this adapter points at when nothing tells it otherwise. An entry for any other service declares its own, which is what the next two sections are about.
+
+The adapter reads no environment variable of its own, so one service's key never reaches another. An entry for OpenAI itself names the `openai` adapter's variable:
+
+```javascript
+providers: {
+  'openai-compatible': {
+    envKey: 'APOS_OPENAI_KEY'
+  }
+}
+```
 
 ## `openai` or `openai-compatible`?
 
@@ -44,12 +56,15 @@ The label, key and capabilities above are this adapter's **defaults**, describin
 
 ## A new provider with no code at all
 
-Point this adapter at any compatible host and describe the service in the entry: its models, its effort rows, its capabilities.
+Point this adapter at any compatible host and describe the service in the entry: its key, its models, its effort rows, its capabilities.
 
 ::: warning Aliased entries bring their own tables
-An **aliased** entry — one whose `adapter` differs from its own name — describes a different service than the adapter's native one, so the adapter's native effort rows and model table **do not apply to it**. Supply your own `effort` rows, and your own `models` to get metadata and defaults.
+An **aliased** entry, one whose `adapter` differs from its own name, is a different service from OpenAI. From the adapter it gets only the dialect: the methods that speak Chat Completions, the capabilities and the default `baseUrl`. None of OpenAI's models, effort rows or key apply to it, so the entry declares its own:
 
-If an aliased entry is the default provider and declares no effort rows, the default level resolves to nothing and the boot fails with a message saying exactly that.
+- **A key,** with `envKey` or `apiKey`. Without one, the boot fails.
+- **`models`,** which is all that [`modelCatalog()`](/reference/modules/ai.md#modelcatalog) lists for the entry.
+- **`effort` rows,** if the entry is the default provider or a level routes to it. If an aliased entry is the default provider and declares no effort rows, the default level resolves to nothing and the boot fails with a message saying exactly that.
+- **`capabilities`** that the service lacks, set to `false`, since the adapter's are OpenAI's.
 :::
 
 ### Groq
@@ -96,18 +111,14 @@ apostrophe({
 
 ### A local Ollama runtime
 
-There is no authentication, but [a key is still required](/reference/modules/ai.md#providers), so point `envKey` at a project-defined variable holding a placeholder.
-
-```bash
-export OLLAMA_KEY=ollama
-```
+There is no authentication, but [a key is still required](/reference/modules/ai.md#providers), so give the entry an `apiKey`. Any string works.
 
 ```javascript
 providers: {
   ollama: {
     adapter: 'openai-compatible',
     baseUrl: 'http://localhost:11434/v1',
-    envKey: 'OLLAMA_KEY',
+    apiKey: 'ollama',
     capabilities: { image: false, caching: false },
     models: {
       'qwen3:8b': { label: 'Qwen3 8B', contextWindow: 32768, maxOutputTokens: 8192 }
@@ -156,7 +167,7 @@ Note that this is a module option, so it applies to every provider entry using t
 
 ## Models and effort
 
-This section describes what the adapter declares **for OpenAI**, its native service. An aliased entry — Groq, Ollama, anything from the section above — supplies its own models and effort rows, and none of the following applies to it.
+This section describes what the adapter declares **for OpenAI**, its native service. An aliased entry, such as Groq, Ollama or anything else from the section above, supplies its own effort rows and models, and none of the ones below apply to it.
 
 ::: info
 Model lineups move with provider releases. These are what this version of the adapter declares, not a permanent contract. For the live answer in a running project, call [`apos.ai.modelCatalog()`](/reference/modules/ai.md#modelcatalog).
@@ -166,15 +177,15 @@ Default effort table as shipped:
 
 | Level | Model | Reasoning |
 |---|---|---|
-| `low` | `gpt-5.6-luna` | — |
-| `medium` | `gpt-5.6-terra` | — |
-| `high` | `gpt-5.6-sol` | — |
+| `low` | `gpt-6-luna` | — |
+| `medium` | `gpt-6.1-sol` | — |
+| `high` | `gpt-6.1-sol` | — |
 
 The `high` row carries no `reasoning`, unlike the [`openai`](/reference/modules/ai-adapter-openai.md) adapter's — the native service rejects reasoning beside tools in this dialect.
 
-All three text models declare a 1,050,000 context window, a `maxOutputTokens` of 128,000, and the reasoning vocabulary `none`, `low`, `medium`, `high`, `xhigh`, `max`.
+The text models are the same four as the `openai` adapter's: `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6-astra` and `gpt-5.6-terra`. Each declares a 1,050,000 context window and a `maxOutputTokens` of 128,000. Luna and Terra take the reasoning vocabulary `none`, `low`, `medium`, `high`, `xhigh`, `max`; Sol and Astra the same without `none`.
 
-Image models declared: `gpt-image-2` (seven ratios) and `gpt-image-1` (`1:1`, `3:2`, `2:3` only) — shared with the [`openai`](/reference/modules/ai-adapter-openai.md#image-generation) adapter, since the Images API is independent of the chat dialect.
+Image models declared: `gpt-image-2.6-sunburst` and `gpt-image-2.6-flare` (seven ratios each), shared with the [`openai`](/reference/modules/ai-adapter-openai.md#image-generation) adapter, since the Images API is independent of the chat dialect.
 
 ## Adjusting the adapter
 
@@ -225,6 +236,8 @@ export default {
         return {
           name: 'acme',
           label: 'Acme',
+          // Optional: 'service' (the default) or 'dialect'. See below.
+          describes: 'service',
           baseUrl: 'https://api.acme.example/v1',
           envKey: 'ACME_API_KEY',
 
@@ -296,6 +309,17 @@ export default {
 
 Register the module in `app.js`, then configure a provider entry naming it.
 
+### What the tables describe
+
+`describes` says what the adapter's `models`, `effort` rows and `envKey` describe, which decides what an aliased entry inherits:
+
+| Value | The tables describe | An aliased entry inherits |
+|---|---|---|
+| `'service'`, the default | The one service every entry of the adapter reaches, whatever its name or `baseUrl` | The models and the `envKey`, but not the effort rows |
+| `'dialect'` | Only the native service of a wire format that other services speak too | None of the three |
+
+Most adapters describe a service. Bedrock's adapters are an example: a second entry for another region reaches the same models, so it keeps them. `openai-compatible` describes a dialect: an entry for Groq reaches a different service, which serves none of OpenAI's models.
+
 ### Declaring settings
 
 `settings` is how an adapter accepts a provider-entry key beyond the standard ones — a service fact only that dialect knows. Each declared setting resolves from its named environment variable or from the entry, the variable winning exactly as it does for the key, and lands on `this` beside `apiKey`.
@@ -311,7 +335,7 @@ A resolved setting is assigned onto the adapter instance, beside `apiKey`. A set
 | | |
 |---|---|
 | **Standard entry keys** | `adapter`, `apiKey`, `envKey`, `baseUrl`, `models`, `effort`, `capabilities` |
-| **Adapter definition fields** | `name`, `label`, `settings`, `provider`, `validate`, `chat`, `image`, `normalizeError` |
+| **Adapter definition fields** | `name`, `label`, `describes`, `settings`, `provider`, `validate`, `chat`, `image`, `normalizeError` |
 
 `image` and `provider` are the easy mistakes to make. Pick a name specific to the service — `tenantId`, `workspaceId`, `projectId` — rather than a generic one.
 

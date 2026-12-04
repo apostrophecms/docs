@@ -55,7 +55,7 @@ The entry's own key doubles as the adapter name, which is why `openai: {}` resol
 | **Adapter name** | `openai` |
 | **Label** | OpenAI |
 | **Default env key** | `APOS_OPENAI_KEY` |
-| **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `caching`, `image` |
+| **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `documentInput`, `caching`, `image` |
 
 ## `openai` or `openai-compatible`?
 
@@ -95,23 +95,26 @@ Default effort table as shipped:
 
 | Level | Model | Reasoning |
 |---|---|---|
-| `low` | `gpt-5.6-luna` | — |
-| `medium` | `gpt-5.6-terra` | — |
-| `high` | `gpt-5.6-sol` | `high` |
+| `low` | `gpt-6-luna` | — |
+| `medium` | `gpt-6.1-sol` | — |
+| `high` | `gpt-6.1-sol` | `high` |
 
 These rows are the base of the project's [effort table](/reference/modules/ai.md#effort) whenever an `openai` entry is the default provider — which is why a bare `providers: { openai: {} }` gives you working `low` / `medium` / `high` levels.
 
-Declared model metadata — all three text models share one lineup:
+Declared model metadata:
 
 | Model | Label | Context window | `maxOutputTokens` | `reasoning` accepts |
 |---|---|---|---|---|
-| `gpt-5.6-luna` | GPT-5.6 Luna | 1,050,000 | 128,000 | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
-| `gpt-5.6-terra` | GPT-5.6 Terra | 1,050,000 | 128,000 | same |
-| `gpt-5.6-sol` | GPT-5.6 Sol | 1,050,000 | 128,000 | same |
+| `gpt-6-luna` | GPT-6 Luna | 1,050,000 | 128,000 | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| `gpt-6.1-sol` | GPT-6.1 Sol | 1,050,000 | 128,000 | `low`, `medium`, `high`, `xhigh`, `max` |
+| `gpt-6-astra` | GPT-6 Astra | 1,050,000 | 128,000 | `low`, `medium`, `high`, `xhigh`, `max` |
+| `gpt-5.6-terra` | GPT-5.6 Terra | 1,050,000 | 128,000 | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
 
-Note `none` among the reasoning values: it is how a call turns thinking off on a model that would otherwise do it, rather than omitting `reasoning` and inheriting the routed row's.
+Note `none` among the reasoning values of Luna and Terra: it is how a call turns thinking off on a model that would otherwise do it, rather than omitting `reasoning` and inheriting the routed row's. Sol and Astra always think, and refuse `none`.
 
-Image models declared: `gpt-image-2` and `gpt-image-1`. They are **not** interchangeable on shape — see below.
+Each text model also declares OpenAI's limit for files, counted over every file of a request: a `maxDocumentBytes` of 50 MB. OpenAI documents no page limit.
+
+Image models declared: `gpt-image-2.6-sunburst`, for detailed images and editing, and `gpt-image-2.6-flare`, for fast iteration. See below.
 
 ## Image generation
 
@@ -127,7 +130,7 @@ This adapter declares the `image` capability, so it can serve the engine's [imag
     },
     image: {
       provider: 'openai',
-      model: 'gpt-image-2',
+      model: 'gpt-image-2.6-sunburst',
       aspect: 'landscape',
       quality: 'medium'
     }
@@ -137,14 +140,7 @@ This adapter declares the `image` capability, so it can serve the engine's [imag
 
 A requested `aspect` resolves to the nearest ratio the routed model declares, and the resolved ratio comes back on the result. See [`generateImage`](/reference/modules/ai.md#async-generateimage-req-prompt-options).
 
-**The two image models declare different ratios**, so the model you route to changes what a shape request can resolve to:
-
-| Model | Declared aspects |
-|---|---|
-| `gpt-image-2` | `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9`, `9:16` |
-| `gpt-image-1` | `1:1`, `3:2`, `2:3` only — these are its fixed sizes, the only ones it accepts |
-
-An `aspect` of `16:9` on `gpt-image-1` therefore resolves to whichever of its three it is nearest, not to `16:9`. Read the resolved value back from `result.aspect` rather than assuming the request was honored.
+Both models declare these ratios: `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9` and `9:16`. A request for any other shape, such as `21:9`, resolves to the nearest of these. Read the resolved value back from `result.aspect` rather than assuming the request was honored.
 
 Both models are shared with the [`openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md) adapter: image generation is the Images API, a REST surface independent of the chat dialect, so the two adapters make the same call.
 
