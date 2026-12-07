@@ -38,15 +38,7 @@ Like the other adapters, this one registers itself at startup and is configured 
 
 The capabilities above, and the [models and effort rows](#models-and-effort), describe OpenAI, the service this adapter points at when nothing tells it otherwise. An entry for any other service declares its own, which is what the next two sections are about.
 
-The adapter reads no environment variable of its own, so one service's key never reaches another. An entry for OpenAI itself names the `openai` adapter's variable:
-
-```javascript
-providers: {
-  'openai-compatible': {
-    envKey: 'APOS_OPENAI_KEY'
-  }
-}
-```
+The adapter reads no environment variable of its own, so one service's key never reaches another.
 
 ## `openai` or `openai-compatible`?
 
