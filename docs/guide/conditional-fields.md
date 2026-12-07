@@ -396,9 +396,6 @@ Also like the `if` setting, the `requiredIf` can take complex conditionals with 
 
 You can have both an `if` and `requiredIf` with different conditions on the same field. If the conditions for the `if` are not met, the `requiredIf` will be ignored.
 
-> [!IMPORTANT]
-> At this time, `requiredIf` does not support `following` parent schema fields. If this functionality is needed, create a hidden sibling field that takes its value from the parent field and then set the `requiredIf` based on the value of that "cloned" field.
-
 ```javascript
 // Example using MongoDB-style operators in requiredIf
 add: {
@@ -420,6 +417,40 @@ add: {
     requiredIf: {
       customerType: 'business',
       annualRevenue: { $gte: 50000 }
+    }
+  }
+}
+```
+
+### Requiring a field based on a parent field
+
+Inside an `array` or `object` field, `requiredIf` can check fields of the parent schema with the same `<` prefix syntax as `if`. See [Accessing parent schema fields](#accessing-parent-schema-fields). List each parent field in the `following` property too, so that the editor marks the field as required as soon as the parent field changes.
+
+```javascript
+add: {
+  projectType: {
+    label: 'Project Type',
+    type: 'select',
+    choices: [
+      { label: 'Internal', value: 'internal' },
+      { label: 'Client', value: 'client' }
+    ]
+  },
+  projectDetails: {
+    label: 'Project Details',
+    type: 'object',
+    fields: {
+      add: {
+        clientBudget: {
+          label: 'Client Budget',
+          type: 'integer',
+          following: [ '<projectType' ],
+          // 👇 Required only for client projects
+          requiredIf: {
+            '<projectType': 'client'
+          }
+        }
+      }
     }
   }
 }
