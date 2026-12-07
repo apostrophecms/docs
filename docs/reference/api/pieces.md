@@ -297,9 +297,11 @@ The `PATCH` request body may use MongoDB-style operators. For example, you may u
 }
 ```
 
-### Validating the whole document with `_strict`
+### Validation of dependent fields
 
-A `PATCH` validates only the fields it names. That can leave the document in a state its editor modal would refuse to save. For example, suppose an event type has a `ticketUrl` field that is `required` only while `hasTickets` is `true`. A patch that sets only `hasTickets` saves, and leaves `ticketUrl` empty:
+A `PATCH` is refused if it would leave the document in a state its editor modal would refuse to save. Besides the fields the patch names, Apostrophe validates every field whose `if`, `requiredIf` or dynamic `choices` depend on a field the patch changes, directly or through other fields.
+
+For example, suppose an event type has a `ticketUrl` field with `requiredIf: { hasTickets: true }`. If `ticketUrl` is empty, this patch is refused, even though it does not name `ticketUrl`:
 
 ```javascript
 {
@@ -307,16 +309,7 @@ A `PATCH` validates only the fields it names. That can leave the document in a s
 }
 ```
 
-Add `_strict: true` to validate the whole document after the patch is applied, as a save from the editor modal would. If the document would be invalid, nothing is saved and the request fails:
-
-```javascript
-{
-  "hasTickets": true,
-  "_strict": true
-}
-```
-
-The response has status `400`. The body names the fields that failed:
+Nothing is saved. The response has status `400`, and the body names the fields that failed:
 
 ```json
 {
@@ -336,7 +329,9 @@ The response has status `400`. The body names the fields that failed:
 }
 ```
 
-`_strict` is not stored. With `_patches`, setting `_strict` on any one patch validates the document once, after all of them are applied.
+To make the change, send both fields in the same patch, or in the same `_patches` array. With `_patches`, dependent fields are validated once, after all of the patches are applied.
+
+Fields that do not depend on anything the patch changes are not validated again. A document that is already invalid in an unrelated field can still be patched.
 
 ### Response
 
