@@ -15,7 +15,7 @@ Paths in this skill are for a standard project. Check the layout first:
 | --- | --- | --- | --- |
 | Standard | `app.js` at the root | `modules/`, `lib/` | `views/`, `modules/*/views/`, `modules/*/ui/src/` |
 | Astro | `backend/` and `frontend/` folders | `backend/modules/`, `backend/lib/` | `frontend/src/`: `templates/`, `widgets/`, `components/`, `styles/`. The backend's `views/` don't render the site |
-| Multisite | `sites/` and `dashboard/` folders, under `backend/` in an Astro project | `sites/modules/`. `dashboard/` is the site manager, not site content | `sites/views/` and `sites/modules/*/views/`, or `frontend/src/` with Astro |
+| Multisite | `sites/` and `dashboard/` folders, under `backend/` in an Astro project | `sites/modules/`, `sites/lib/`. `dashboard/` is the site manager, not site content | `sites/views/` and `sites/modules/*/views/`, or `frontend/src/` with Astro |
 
 Run tasks (`node app …`) in the folder that holds `app.js`. In a multisite project every task needs `--site=` and one of the site's hostnames, such as `--site=company1.localhost`.
 
