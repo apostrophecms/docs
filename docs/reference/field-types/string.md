@@ -37,7 +37,7 @@ biography: {
 |`def` | String | n/a | The default value for the field |
 |`direction` | String | n/a | Sets the text direction for the field. Use `'ltr'` for left-to-right or `'rtl'` for right-to-left. Overrides the locale's default direction. See the [RTL language support guide](/guide/localization/overview.md#right-to-left-rtl-language-support) for details. |
 |[`following`](#following) | String/Array | n/a | The name of a field or an array of field names that will be used to automatically generate this field's value. If this field is edited to no longer match the fields it is following, it will stop responding to edits in those fields.|
-|[`followingIgnore`](#followingignore) | Boolean/Array | n/a | Controls which `following` values should be ignored when auto-generating field content. |
+|[`followingIgnore`](#followingignore) | Boolean/Array | n/a | Deprecated and unnecessary. Conditions never need `following`. |
 |`help` | String | n/a | Help text for the content editor |
 |`hidden` | Boolean | `false` | If `true`, the field is hidden |
 |`htmlHelp` | String | n/a | Help text with support for HTML markup |
@@ -71,27 +71,12 @@ If this field is nested in an `array` or `object` field and is following a field
 
 
 ### followingIgnore
-The `followingIgnore` option controls which `following` values should be ignored when auto-generating this field's content. This is useful when you want to follow some fields but exclude others from affecting the field's value.
 
-**Boolean usage:**
-- `followingIgnore: true` - Ignores all `following` values. This effectively disables the `following` behavior for generation of field values.
+::: warning Deprecated
+`followingIgnore` is deprecated and unnecessary, and Apostrophe warns at startup in development when a field uses it.
+:::
 
-**Array usage:**
-- `followingIgnore: ['fieldName1', 'fieldName2']` - Ignores only the specified field names from the `following` array
-
-```javascript
-metaDescription: {
-  label: 'Meta Description',
-  type: 'string',
-  following: ['title', 'featured'],
-  followingIgnore: ['featured'],
-  if: {
-    featured: true
-  }
-}
-```
-
-In this example, the `metaDescription` field generates its value from the `title` schema field, but only appears when the `featured` schema field is `true`.
+`followingIgnore` lists fields from `following` that should not be copied into this field, either `true` for all of them or an array of field names. It existed so that a field could follow another field only to use it in an `if` or `requiredIf` condition. Conditions never need `following`: they read sibling fields directly, and fields of a parent schema with a [`<` prefix](/guide/conditional-fields.md#accessing-parent-schema-fields). To use a field in a condition, leave it out of `following`, and remove `followingIgnore`.
 
 ## `sortify`
 
