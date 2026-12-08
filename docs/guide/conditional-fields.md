@@ -143,10 +143,10 @@ You can also create a hierarchy of conditional fields where child field visibili
 
 ## Accessing parent schema fields
 
-When working with nested schemas (like `array` or `object` fields), the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
+When working with nested schemas (like `array` or `object` fields), conditional fields can access values from parent schema fields using the `following` property with the same `<` prefix syntax used for dynamic choices.
 
-> [!NOTE]
-> Older releases also required listing each parent field in the subfield's `following` property, which made `string`, `integer` and `float` subfields copy the followed value into themselves unless `followingIgnore` was also set. This is no longer necessary. Only use `following` on a subfield when you actually want it to receive the value of another field.
+> [!IMPORTANT]
+> If you need to use a parent schema field for conditional display of a `string` field, and you do not want the value of that followed field to be used for the string value you need to pass any `following` fields into a `followingIgnore` property. If you do want to set a value from one of the `following` fields, leave that field out of the array passed to the `followingIgnore` property.
 
 ### Parent field access syntax reference
 
@@ -178,6 +178,7 @@ add: {
         clientBudget: {
           label: 'Client Budget',
           type: 'integer',
+          following: [ '<projectType' ],
           // 👇 Access parent field value
           if: {
             '<projectType': 'client'
@@ -186,6 +187,9 @@ add: {
         internalCostCenter: {
           label: 'Cost Center',
           type: 'string',
+          following: [ '<projectType' ],
+          // 👇 Don't use the `following` field to set the field value
+          followingIgnore: [ '<projectType' ],
           if: {
             '<projectType': 'internal'
           }
@@ -231,6 +235,8 @@ add: {
         taskSummary: {
           label: 'Task Summary',
           type: 'string',
+          following: [ '<tasks' ],
+          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.length': { $gt: 0 }
           }
@@ -239,6 +245,7 @@ add: {
         bulkActions: {
           label: 'Bulk Actions',
           type: 'checkboxes',
+          following: [ '<tasks' ],
           choices: [
             { label: 'Mark all complete', value: 'complete' },
             { label: 'Delete all', value: 'delete' }
@@ -251,6 +258,8 @@ add: {
         urgentNotice: {
           label: 'Urgent Notice',
           type: 'string',
+          following: [ '<tasks' ],
+          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.0.priority': 'high'
           }
@@ -273,6 +282,7 @@ add: {
               value: 'immediateReview'
             },
           ],
+          following: [ '<tasks' ],
           if: {
             '<tasks.priority': 'high'  // Automatically searches all array elements
           }
@@ -414,7 +424,7 @@ add: {
 
 ### Requiring a field based on a parent field
 
-Inside an `array` or `object` field, `requiredIf` can check fields of the parent schema with the same `<` prefix syntax as `if`. See [Accessing parent schema fields](#accessing-parent-schema-fields). The editor marks the field as required as soon as the parent field changes, with no need to list the parent field in `following`.
+Inside an `array` or `object` field, `requiredIf` can check fields of the parent schema with the same `<` prefix syntax as `if`. See [Accessing parent schema fields](#accessing-parent-schema-fields). List each parent field in the `following` property too, so that the editor marks the field as required as soon as the parent field changes.
 
 ```javascript
 add: {
@@ -434,6 +444,7 @@ add: {
         clientBudget: {
           label: 'Client Budget',
           type: 'integer',
+          following: [ '<projectType' ],
           // 👇 Required only for client projects
           requiredIf: {
             '<projectType': 'client'
