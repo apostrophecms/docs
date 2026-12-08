@@ -145,7 +145,7 @@ You can also create a hierarchy of conditional fields where child field visibili
 
 Inside `array` and `object` fields, the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
 
-Fields of a widget can check fields of the document that contains its area the same way, but the area field must list those fields in its `following` property.
+This does not reach into widgets. A widget's conditions can only check fields of that widget, never fields of the page or piece that contains it. Widgets are independent of the document they sit in, so that they can be copied and pasted into any document that allows that widget type.
 
 ### Parent field access syntax reference
 
