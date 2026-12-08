@@ -143,10 +143,9 @@ You can also create a hierarchy of conditional fields where child field visibili
 
 ## Accessing parent schema fields
 
-When working with nested schemas (like `array` or `object` fields), the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
+Inside `array` and `object` fields, the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
 
-> [!NOTE]
-> Older releases also required listing each parent field in the subfield's `following` property, which made `string`, `integer` and `float` subfields copy the followed value into themselves unless `followingIgnore` was also set. This is no longer necessary. Only use `following` on a subfield when you actually want it to receive the value of another field.
+Fields of a widget can check fields of the document that contains its area the same way, but the area field must list those fields in its `following` property.
 
 ### Parent field access syntax reference
 
