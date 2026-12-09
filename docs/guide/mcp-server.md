@@ -45,7 +45,7 @@ Turning the server on also turns on [`@apostrophecms/oauth`](/reference/modules/
 
 The MCP server needs two things from your site's configuration:
 
-- **A `baseUrl`.** Signing in relies on one stable address for your site. Set it in `app.js`, as in the example above, or with the `APOS_BASE_URL` environment variable.
+- **A `baseUrl`.** Signing in relies on one stable address for your site. Set it in `app.js`, as in the example above, or with the `APOS_BASE_URL` environment variable. If you use [multisite](https://apostrophecms.com/extensions/multisite-apostrophe-assembly), each site gets its `baseUrl` automatically, so you don't need to set it. On a project with an Astro frontend, use the address people visit, which is Astro's.
 - **No site-wide `prefix`.** AI clients look for sign-in details at the root of your domain, so a site served under a path prefix in `app.js`, such as `https://www.example.com/site`, isn't supported yet. Locale prefixes, such as `/fr`, are fine.
 
 If either one is missing, the site stops at startup with a message explaining what to change.
@@ -74,39 +74,7 @@ curl -i https://www.example.com/.well-known/oauth-authorization-server
 | The server's address, without a token | `401`, with a `WWW-Authenticate` header that tells the client where to sign in | `404` |
 | `/.well-known/oauth-authorization-server` | `200`, with `Content-Type: application/json` | `404` |
 
-Check the content type as well as the status. A `200` with `text/html` means something other than ApostropheCMS answered, usually an Astro frontend. See the next section.
-
-### Projects with an Astro frontend
-
-In a project that uses [`@apostrophecms/apostrophe-astro`](/guide/astro-essentials-overview.md), AI clients reach the site through Astro, which passes only some addresses on to ApostropheCMS. It passes everything under `/api/v1`, so the MCP server answers. It doesn't pass the `/.well-known/` addresses where clients find out how to sign in. Astro renders a page for those instead, so the client can't sign in and never connects.
-
-Add those addresses to `proxyRoutes` in `astro.config.mjs`:
-
-<AposCodeBlock>
-
-```javascript
-import { defineConfig } from 'astro/config';
-import apostrophe from '@apostrophecms/apostrophe-astro';
-
-export default defineConfig({
-  integrations: [
-    apostrophe({
-      aposHost: 'http://localhost:3000',
-      // ...
-      proxyRoutes: [
-        // Sign-in details for the MCP server's clients
-        '/.well-known/[...slug]'
-      ]
-    })
-  ]
-});
-```
-  <template v-slot:caption>
-    astro.config.mjs
-  </template>
-</AposCodeBlock>
-
-Set the ApostropheCMS site's `baseUrl` to the address people use, which is Astro's.
+Check the content type as well as the status. A `200` with `text/html` means something other than ApostropheCMS answered, such as a frontend or proxy that didn't pass the request on.
 
 ### Changing the defaults
 
@@ -258,7 +226,7 @@ An AI client that can also control a browser is told to use the site there only 
 
 ### Images
 
-`get_image` returns links to the image files, not the images themselves. An AI client that runs in the cloud, such as claude.ai, can only open those links if it can reach the site. It can't for a site on `localhost`, a staging site behind a login, or a private network.
+`get_image` returns links to the image files, not the images themselves.
 
 `save_image_to_media` takes the file's data, not a URL, up to 10 MB by default. You can change that with the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
 
@@ -267,10 +235,10 @@ An AI client that can also control a browser is told to use the site there only 
 When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. You can add guidance in three places:
 
 - **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request, to the built-in assistant and MCP clients alike. See the first example below.
-- **A type's `aiWhen` option:** one line on when to use the type. It's listed in the instructions.
-- **A type's `aiHow` option:** longer rules for working with the type. The instructions mark the type, and the AI client reads the rules with `get_guidance` before working with it.
+- **A type's `aiWhen` option:** one line on when to use the type. A type is a module that defines one kind of content, such as the `article` piece type or the `default-page` page type. The instructions list each type with guidance, next to its name.
+- **A type's `aiHow` option:** longer rules for working with the type. To keep the instructions short, they're not included there. The instructions only note that the type has rules, and the AI client reads them with `get_guidance` before it works with the type.
 
-`aiHowMcp` adds rules for MCP clients only, after `aiHow`. Use it for advice that only makes sense for an outside client.
+`aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it.
 
 Site-wide guidance goes on `@apostrophecms/harness`, the module behind both the built-in assistant and the MCP server:
 
@@ -308,6 +276,8 @@ export default {
   </template>
 </AposCodeBlock>
 
+With those options, the article's line in the instructions reads `article: News and blog posts. Not for evergreen pages. (aiHow)`.
+
 To see the instructions exactly as AI clients receive them, run:
 
 ```bash
@@ -339,7 +309,7 @@ A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sit
 
 ### Connecting without signing in
 
-For scripts and quick tests, you can skip OAuth with a development token. Set `APOS_MCP_DEV_TOKEN` to a token of at least 16 characters and a username:
+For quick tests, you can skip OAuth with a development token. It's not for production: the site ignores it when `NODE_ENV` is `production`. Set `APOS_MCP_DEV_TOKEN` to a token of at least 16 characters and a username:
 
 ```bash
 APOS_MCP_DEV_TOKEN=a-long-random-local-token:admin npm run dev
@@ -352,7 +322,7 @@ claude mcp add --transport http local-site http://localhost:3000/api/v1/@apostro
   --header "Authorization: Bearer a-long-random-local-token"
 ```
 
-The site logs a warning at startup while the token is set. It's ignored when `NODE_ENV` is `production`.
+The site logs a warning at startup while the token is set.
 
 ## Troubleshooting
 
@@ -360,11 +330,9 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **The site stops at startup, saying OAuth doesn't support a prefix.** The MCP server can't run on a site served under a `prefix` yet. Leave it turned off on that site for now.
 
-**The client never finishes signing in, on a project with an Astro frontend.** Astro is answering the `/.well-known/` addresses instead of passing them to ApostropheCMS. Add them to `proxyRoutes`, as in [Projects with an Astro frontend](#projects-with-an-astro-frontend).
-
 **The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
 
-**The client gets a 403.** A browser-based client sent an `Origin` header from a host the site doesn't allow. Add the client's hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Clients that aren't in a browser send no `Origin` and are never refused this way.
+**The client gets a 403.** The request came from a web page on another site: it carried an `Origin` header naming a host the site doesn't allow. By default, only the host in `baseUrl` is allowed. The site logs an `mcp-origin-refused` warning naming the refused origin. If that page is a client you trust, add its hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Cloud clients such as claude.ai and ChatGPT call the server from their own servers, and local clients such as Claude Code don't run in a page, so neither sends an `Origin` and neither is refused this way.
 
 **A cloud client such as claude.ai keeps loading and never connects.** It probably has only the site's address. Remove the connection and add it again with the full `/api/v1/@apostrophecms/mcp` address.
 
@@ -376,7 +344,9 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **`publish_document` isn't listed.** The [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` is `false`.
 
-**An image upload is refused as too large.** Raise the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Above about 12 MB, also raise `bodyParser.json.limit` in the [express module](/reference/modules/express.md#options), as shown in [Large images](/reference/modules/mcp.md#large-images): images arrive as base64, a third larger than the file.
+**Saving an image takes a very long time, or fails partway.** `save_image_to_media` takes the file as base64 text. A client that writes that text out itself, rather than with a tool, is slow and error-prone for anything but a tiny image. A client that can run code, such as Claude Code, should encode the file with a tool, for example a line of Python; ask it to if it doesn't. A client that can't run code, such as a claude.ai chat in incognito mode, can still use the other tools, but can't practically upload images.
+
+**An image upload is refused as too large.** Raise the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Above about 12 MB, also raise `bodyParser.json.limit` in the [express module](/reference/modules/express.md#options), as shown in [Large images](/reference/modules/mcp.md#large-images): images arrive as base64, a third larger than the file. If the refusal is a `413` from your reverse proxy rather than from the site, raise the proxy's limit, such as NGINX's `client_max_body_size`.
 
 **A tool call fails with "Internal error".** The site logs the cause as `mcp-tool-error`, with the tool's name and the stack trace.
 

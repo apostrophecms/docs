@@ -30,10 +30,10 @@ For setting up and connecting clients, see [Connecting AI clients to the MCP ser
 |---|---|---|
 |`title` | String | The server's name in MCP clients. Defaults to the site's `shortName`. |
 |`publish` | Boolean | Whether AI clients may publish drafts with `publish_document`, as far as the connected user may publish. Defaults to `true`. `false` removes the tool from the MCP server only: the built-in assistant keeps it. Types that publish on save still go live when written. |
-|`maxImageSize` | Integer | The largest image `save_image_to_media` accepts, in bytes. Defaults to the [attachment module's](/reference/modules/attachment.md) `maxSize` when that is a number of bytes, otherwise 10,000,000 (10 MB). See [Large images](#large-images). |
+|`maxImageSize` | Integer | The largest image `save_image_to_media` accepts, in bytes. Defaults to the [attachment module's](/reference/modules/attachment.md) `maxSize` when that is a number of bytes, otherwise 10,000,000 (10 MB). Your reverse proxy may refuse large images before this limit; see [Large images](#large-images). |
 |`seenLimit` | Integer | How many documents each connection remembers for the check that refuses a write to a document saved since the client read it: the most recently read or written. A write to a document the connection no longer remembers isn't checked. Defaults to `100`. |
 |`changeLogExpireAfter` | Number | How long change log entries from MCP writes are kept, in seconds. Defaults to 60 days (`5184000`). `0` keeps them for good. |
-|`allowedOrigins` | Array | The hostnames a browser-sent `Origin` header may name. A request from any other origin is refused with a 403. Requests with no `Origin`, which includes every client that isn't running in a browser, are always accepted. Defaults to the hostname of the site's `baseUrl`, or `localhost` when it has none. |
+|`allowedOrigins` | Array | The hostnames an `Origin` header sent by a web page may name. A request from any other origin is refused with a 403. Requests with no `Origin`, which includes every client that isn't running in a browser, are always accepted. Defaults to the hostname of the site's `baseUrl`, or `localhost` when it has none. |
 
 ### Large images
 
@@ -56,6 +56,8 @@ export default {
     modules/@apostrophecms/express/index.js
   </template>
 </AposCodeBlock>
+
+ApostropheCMS normally runs behind a reverse proxy such as NGINX, which has its own limit on request size. Raise it as you would for editors uploading large files, and allow for base64: NGINX's default `client_max_body_size` is 1 MB, which refuses images over about 750 KB. See [Configuring the reverse proxy](/guide/hosting-astro.md#configuring-the-reverse-proxy).
 
 ## Environment variables
 
