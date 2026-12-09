@@ -78,16 +78,18 @@ Check the content type as well as the status. A `200` with `text/html` means som
 
 ### Changing the defaults
 
-Both modules work without further configuration. To change a default, set options on either module. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
+Both modules work without further configuration. To change a default, set options on them. Whether AI clients may publish is set on the [harness](/reference/modules/harness.md#options), which both the MCP server and the built-in assistant work through. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
 
 <AposCodeBlock>
 
 ```javascript
 modules: {
   '@apostrophecms/mcp': {
-    enabled: true,
+    enabled: true
+  },
+  '@apostrophecms/harness': {
     options: {
-      publish: false
+      publishMcp: false
     }
   },
   '@apostrophecms/oauth': {
@@ -169,7 +171,7 @@ The server offers up to 21 tools. The three localization tools, `get_localizatio
 | `create_page` | Creates a page at a chosen place in the page tree. |
 | `create_piece` | Creates a piece. |
 | `update_document` | Changes fields of one or more documents, including a single widget or array item. Also changes Global Styles. |
-| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publish`](/reference/modules/mcp.md#options) option is `false`. |
+| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publishMcp`](/reference/modules/harness.md#options) option is `false`. |
 | `add_widgets` | Adds widgets to an area. |
 | `move_widgets` | Moves widgets within a document. |
 | `copy_widgets` | Copies widgets into an area of the same document or another. |
@@ -187,12 +189,12 @@ To list them without connecting a client, run:
 node app @apostrophecms/harness:list-tools --door=mcp
 ```
 
-This task shows the tools the site defines for AI clients, with the size of each definition. It doesn't apply the server's own filters, so it still lists `publish_document` when the `publish` option is `false`.
+This task shows the tools AI clients get, with the size of each definition. It lists the same tools as the server, so it leaves out `publish_document` when the `publishMcp` option is `false`.
 
 ### Drafts and publishing
 
 - **Writes go to the draft.** An editor reviews them in the CMS before they go live.
-- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` to `false`. Only editors can then publish what AI clients write. The built-in assistant can still publish.
+- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. That removes `publish_document`, so only editors can publish drafts AI clients write. It doesn't keep every write in the draft: types that are live as soon as they're written, below, still are. The built-in assistant can still publish, unless `publishAssistant` is also `false`.
 - **Some types are live as soon as they're written:** images, Global Styles, and any type that publishes on save or has no drafts.
 - **No tool archives or deletes a document.**
 
@@ -232,31 +234,16 @@ An AI client that can also control a browser is told to use the site there only 
 
 ## Guiding the AI client
 
-When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. You can add guidance in three places:
+When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. The MCP server and the built-in assistant share that guidance, so you write it once:
 
-- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request, to the built-in assistant and MCP clients alike. See the first example below.
+- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request.
 - **A type's `aiWhen` option:** one line on when to use the type. A type is a module that defines one kind of content, such as the `article` piece type or the `default-page` page type. The instructions list each type with guidance, next to its name.
 - **A type's `aiHow` option:** longer rules for working with the type. To keep the instructions short, they're not included there. The instructions only note that the type has rules, and the AI client reads them with `get_guidance` before it works with the type.
+- **A field's `aiHow` option:** how to fill that field. The AI client reads it with the type's fields.
 
-`aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it.
+[Guiding the assistant](/guide/ai-assistant.md#guiding-the-assistant) covers each one, with examples and advice on writing guidance that works.
 
-Site-wide guidance goes on `@apostrophecms/harness`, the module behind both the built-in assistant and the MCP server:
-
-<AposCodeBlock>
-
-```javascript
-export default {
-  options: {
-    guidance: 'This is the site of a children\'s library. Write for parents, in plain language. Every event needs an age range.'
-  }
-};
-```
-  <template v-slot:caption>
-    modules/@apostrophecms/harness/index.js
-  </template>
-</AposCodeBlock>
-
-Guidance for a type goes in that type's own options:
+`aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it:
 
 <AposCodeBlock>
 
@@ -342,7 +329,7 @@ The site logs a warning at startup while the token is set.
 
 **A write is refused because the document changed.** Someone saved it after the client read it. The client should read it again, and ask before overwriting another user's change.
 
-**`publish_document` isn't listed.** The [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` is `false`.
+**`publish_document` isn't listed.** The [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` is `false`.
 
 **Saving an image takes a very long time, or fails partway.** `save_image_to_media` takes the file as base64 text. A client that writes that text out itself, rather than with a tool, is slow and error-prone for anything but a tiny image. A client that can run code, such as Claude Code, should encode the file with a tool, for example a line of Python; ask it to if it doesn't. A client that can't run code, such as a claude.ai chat in incognito mode, can still use the other tools, but can't practically upload images.
 

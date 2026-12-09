@@ -55,7 +55,7 @@ The entry's own key doubles as the adapter name, which is why `anthropic: {}` re
 | **Adapter name** | `anthropic` |
 | **Label** | Anthropic (Claude) |
 | **Default env key** | `APOS_ANTHROPIC_KEY` |
-| **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `caching` |
+| **Capabilities** | `text`, `tools`, `structured`, `imageInput`, `documentInput`, `caching` |
 
 Image generation is not among them, so an [`image` route](/reference/modules/ai.md#image) must name a different provider.
 
@@ -98,7 +98,10 @@ Unlike the key, a setting's variable name cannot be renamed with `envKey`. To re
     timeout: 600000,
     version: '2023-06-01',
     thinkingBudgets: { low: 1024, medium: 4096, high: 16384 },
-    adaptiveModels: [ 'claude-opus-5', 'claude-sonnet-5' ]
+    adaptiveModels: [
+  'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
+  'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2'
+]
   }
 }
 ```
@@ -130,7 +133,10 @@ Maps a `reasoning` level onto an absolute thinking token budget, for the models 
 A list of model names, nothing more:
 
 ```javascript
-adaptiveModels: [ 'claude-opus-5', 'claude-sonnet-5' ]
+adaptiveModels: [
+  'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
+  'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2'
+]
 ```
 
 Claude models fall into two groups when you ask them to think harder.
@@ -142,7 +148,7 @@ Ask for the wrong one and Anthropic rejects the request, so the adapter has to k
 
 #### When you would change it
 
-Only when you configure a model that the shipped list has never heard of. The default covers the models Apostrophe ships with, so most projects never touch this.
+Only when you configure a model that the shipped list has never heard of. The default covers the models Apostrophe ships with, plus Claude Fable 5.2 (`claude-fable-5-2`), so most projects never touch this. Fable 5.2 is in the list even though the adapter doesn't declare it, so a project that routes to it only needs step 1 below.
 
 Say Anthropic releases Opus 6 and you want to use it before Apostrophe ships support. That takes two edits in two different places, and both are needed:
 
@@ -181,7 +187,11 @@ apostrophe({
     //    were already in the list — see the warning below
     '@apostrophecms/ai-adapter-anthropic': {
       options: {
-        adaptiveModels: [ 'claude-opus-5', 'claude-sonnet-5', 'claude-opus-6' ]
+        adaptiveModels: [
+          'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
+          'claude-opus-5', 'claude-sonnet-5', 'claude-fable-5-2',
+          'claude-opus-6'
+        ]
       }
     }
   }
@@ -195,7 +205,7 @@ apostrophe({
 Do only the first step and every call to Opus 6 is refused, because the adapter would be giving a token budget to a model that does not take one.
 
 ::: warning
-This list replaces the shipped one — it does not add to it. Writing `adaptiveModels: [ 'claude-opus-6' ]` on its own would quietly break Opus 5 and Sonnet 5, which are no longer in the list. Always include the names that were already there.
+This list replaces the shipped one — it does not add to it. Writing `adaptiveModels: [ 'claude-opus-6' ]` on its own would quietly break every shipped model, which are no longer in the list. Always include the names that were already there.
 :::
 
 ::: info
@@ -212,9 +222,11 @@ Default effort table as shipped:
 
 | Level | Model | Reasoning |
 |---|---|---|
-| `low` | `claude-haiku-4-5` | — |
-| `medium` | `claude-sonnet-5` | `medium` |
-| `high` | `claude-opus-5` | `high` |
+| `low` | `claude-haiku-5-5` | `medium` |
+| `medium` | `claude-sonnet-5-5` | `medium` |
+| `high` | `claude-opus-5-5` | `high` |
+
+Every row names a reasoning level, `low` included: these models think whether or not a request asks them to, so the rows say how much rather than leave it to the provider's default.
 
 These rows are the base of the project's [effort table](/reference/modules/ai.md#effort) whenever an `anthropic` entry is the default provider — which is why a bare `providers: { anthropic: {} }` gives you working `low` / `medium` / `high` levels.
 
@@ -222,15 +234,17 @@ Declared model metadata:
 
 | Model | Label | Context window | `maxOutputTokens` | `reasoning` accepts |
 |---|---|---|---|---|
-| `claude-haiku-4-5` | Haiku 4.5 | 200,000 | 32,000 | `low`, `medium`, `high` — the [`thinkingBudgets`](#thinkingbudgets) keys |
-| `claude-sonnet-5` | Sonnet 5 | 1,000,000 | 64,000 | `low`, `medium`, `high`, `xhigh`, `max` — effort levels |
-| `claude-opus-5` | Opus 5 | 1,000,000 | 64,000 | `low`, `medium`, `high`, `xhigh`, `max` — effort levels |
+| `claude-haiku-5-5` | Haiku 5.5 | 1,000,000 | 64,000 | `low`, `medium`, `high`, `xhigh`, `max` — effort levels |
+| `claude-sonnet-5-5` | Sonnet 5.5 | 1,000,000 | 64,000 | `low`, `medium`, `high`, `xhigh`, `max` — effort levels |
+| `claude-opus-5-5` | Opus 5.5 | 1,000,000 | 64,000 | `low`, `medium`, `high`, `xhigh`, `max` — effort levels |
 
 ::: info
-`maxOutputTokens` here is the **default cap a call inherits**, not the model's ceiling. It is set where one response comfortably completes inside the adapter's `timeout`, since this adapter posts and waits for a whole answer. The published ceilings are higher — 128k for the Claude 5 models, 64k for Haiku 4.5 — so raise a call's `maxTokens` explicitly when you need a long answer, and raise `timeout` with it.
+`maxOutputTokens` here is the **default cap a call inherits**, not the model's ceiling. It is set where one response comfortably completes inside the adapter's `timeout`, since this adapter posts and waits for a whole answer. The published ceiling is higher — 128k for every model here — so raise a call's `maxTokens` explicitly when you need a long answer, and raise `timeout` with it.
 :::
 
-The `reasoning` column tracks [`adaptiveModels`](#adaptivemodels): the two adaptive models take effort levels, the rest take budget names. Both are read back by [`apos.ai.modelCatalog()`](/reference/modules/ai.md#modelcatalog) for building pickers, and neither is enforced by the engine — the provider still rejects what it rejects.
+Each model also declares Anthropic's limits for PDFs, counted over the whole request: `maxDocumentPages` of 600 and `maxDocumentBytes` of 128 MB. Anthropic allows only 100 pages for a model with a context window under 1M tokens, so declare a lower `maxDocumentPages` when you add one.
+
+The `reasoning` column tracks [`adaptiveModels`](#adaptivemodels): every shipped model is adaptive and takes effort levels. A model you add that isn't in that list takes the [`thinkingBudgets`](#thinkingbudgets) names instead. Both are read back by [`apos.ai.modelCatalog()`](/reference/modules/ai.md#modelcatalog) for building pickers, and neither is enforced by the engine — the provider still rejects what it rejects.
 
 To use a model newer than your Apostrophe version, describe it on the provider entry and point an effort row at it:
 
@@ -266,7 +280,10 @@ Adapters are ordinary Apostrophe modules, so the dialect seams are overridable a
 export default {
   options: {
     timeout: 120000,
-    adaptiveModels: [ 'claude-opus-5', 'claude-sonnet-5', 'claude-opus-6' ]
+    adaptiveModels: [
+      'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
+      'claude-opus-5', 'claude-sonnet-5', 'claude-opus-6'
+    ]
   },
   extendMethods(self) {
     return {

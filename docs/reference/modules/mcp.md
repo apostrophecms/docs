@@ -29,7 +29,6 @@ For setting up and connecting clients, see [Connecting AI clients to the MCP ser
 |  Property | Type | Description |
 |---|---|---|
 |`title` | String | The server's name in MCP clients. Defaults to the site's `shortName`. |
-|`publish` | Boolean | Whether AI clients may publish drafts with `publish_document`, as far as the connected user may publish. Defaults to `true`. `false` removes the tool from the MCP server only: the built-in assistant keeps it. Types that publish on save still go live when written. |
 |`maxImageSize` | Integer | The largest image `save_image_to_media` accepts, in bytes. Defaults to the [attachment module's](/reference/modules/attachment.md) `maxSize` when that is a number of bytes, otherwise 10,000,000 (10 MB). Your reverse proxy may refuse large images before this limit; see [Large images](#large-images). |
 |`seenLimit` | Integer | How many documents each connection remembers for the check that refuses a write to a document saved since the client read it: the most recently read or written. A write to a document the connection no longer remembers isn't checked. Defaults to `100`. |
 |`changeLogExpireAfter` | Number | How long change log entries from MCP writes are kept, in seconds. Defaults to 60 days (`5184000`). `0` keeps them for good. |
