@@ -153,7 +153,7 @@ To connect claude.ai:
 
 ## What a connected client can do
 
-The server offers 21 tools. Most of them are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
+The server offers up to 21 tools. The three localization tools, `get_localization`, `localize_document` and `record_localization`, are only offered on a site with more than one locale. Most of the tools are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
 
 | Tool | What it does |
 | --- | --- |
