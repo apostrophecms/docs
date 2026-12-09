@@ -220,6 +220,30 @@ Disconnecting Copilot under **Connected tools** ends the connection, but VS Code
 2. Remove the site's sign-in: under the **Accounts** icon, sign out of the site's entry, or run **Authentication: Remove Dynamic Authentication Providers**.
 3. Start the server from **MCP: List Servers**, then run **MCP: List Servers** again and choose **Authenticate**.
 
+### Cursor
+
+Cursor's documentation has moved to the Grok Build name, but the app and its configuration still use the Cursor name.
+
+To add the server, choose **Open Customize** at the top of the window, then **MCPs**, then **New MCP server** at the bottom of the page. Cursor saves the server in `~/.cursor/mcp.json`. You can also write that file yourself, or `.cursor/mcp.json` in a project:
+
+<AposCodeBlock>
+
+```json
+{
+  "mcpServers": {
+    "example-site": {
+      "url": "https://www.example.com/api/v1/@apostrophecms/mcp"
+    }
+  }
+}
+```
+  <template v-slot:caption>
+    ~/.cursor/mcp.json
+  </template>
+</AposCodeBlock>
+
+The server then appears under **MCPs**. Choose **Authorize**, to the right of its name, and your browser opens the approval page. Once it's connected, the same page lists the server's tools.
+
 ### MCP Inspector
 
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) is useful for checking the server by hand: it lists the tools and lets you call them one at a time.
@@ -378,7 +402,7 @@ Put rules that every client must follow in the site's guidance. Leave personal p
 
 ## Testing locally
 
-Claude Code, Codex, opencode, GitHub Copilot in VS Code and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
+Claude Code, Codex, opencode, GitHub Copilot in VS Code, Cursor and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
 
 ### Testing a cloud client
 
