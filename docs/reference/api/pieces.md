@@ -297,6 +297,42 @@ The `PATCH` request body may use MongoDB-style operators. For example, you may u
 }
 ```
 
+### Validation of dependent fields
+
+A `PATCH` is refused if it would leave the document in a state its editor modal would refuse to save. Besides the fields the patch names, Apostrophe validates every field whose `if`, `requiredIf` or dynamic `choices` depend on a field the patch changes, directly or through other fields.
+
+For example, suppose an event type has a `ticketUrl` field with `requiredIf: { hasTickets: true }`. If `ticketUrl` is empty, this patch is refused, even though it does not name `ticketUrl`:
+
+```javascript
+{
+  "hasTickets": true
+}
+```
+
+Nothing is saved. The response has status `400`, and the body names the fields that failed:
+
+```json
+{
+  "name": "invalid",
+  "message": "invalid",
+  "data": {
+    "errors": [
+      {
+        "name": "required",
+        "code": 422,
+        "message": "required",
+        "data": {},
+        "path": "ticketUrl"
+      }
+    ]
+  }
+}
+```
+
+To make the change, send both fields in the same patch, or in the same `_patches` array. With `_patches`, dependent fields are validated once, after all of the patches are applied.
+
+Fields that do not depend on anything the patch changes are not validated again. A document that is already invalid in an unrelated field can still be patched.
+
 ### Response
 
 The successful `PATCH` request returns the complete patched document. See the [piece document response example](#piece-document-response-example) below for a sample response body. In case of an error an appropriate HTTP status code is returned.

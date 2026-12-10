@@ -385,6 +385,12 @@ The `PATCH` request body may use MongoDB-style operators. For example, you may u
 }
 ```
 
+### Validation of dependent fields
+
+A `PATCH` is refused if it would leave the page in a state its editor modal would refuse to save. Besides the fields the patch names, Apostrophe validates every field whose `if`, `requiredIf` or dynamic `choices` depend on a field the patch changes. For instance, if a `bannerText` field is required while `showBanner` is `true`, a patch that sets `showBanner` to `true` is refused while `bannerText` is empty. If the patch changes the page's `type`, every field of the new page type is validated.
+
+Nothing is saved, and the request fails with status `400` and an `invalid` error whose `data.errors` names the fields that failed. See [the piece type REST API](/reference/api/pieces.md#validation-of-dependent-fields) for an example and the response body.
+
 ### Response
 
 The successful `PATCH` request returns the complete patched document. See the [page document response example](#page-document-response-example) below for a sample response body. In case of an error an appropriate HTTP status code is returned.
