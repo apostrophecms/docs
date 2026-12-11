@@ -144,10 +144,9 @@ You can also create a hierarchy of conditional fields where child field visibili
 
 ## Accessing parent schema fields
 
-When working with nested schemas (like `array` or `object` fields), conditional fields can access values from parent schema fields using the `following` property with the same `<` prefix syntax used for dynamic choices.
+Inside `array` and `object` fields, the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
 
-> [!IMPORTANT]
-> If you need to use a parent schema field for conditional display of a `string` field, and you do not want the value of that followed field to be used for the string value you need to pass any `following` fields into a `followingIgnore` property. If you do want to set a value from one of the `following` fields, leave that field out of the array passed to the `followingIgnore` property.
+This does not reach into widgets. A widget's conditions can only check fields of that widget, never fields of the page or piece that contains it. Widgets are independent of the document they sit in, so that they can be copied and pasted into any document that allows that widget type.
 
 ### Parent field access syntax reference
 
@@ -179,7 +178,6 @@ add: {
         clientBudget: {
           label: 'Client Budget',
           type: 'integer',
-          following: [ '<projectType' ],
           // 👇 Access parent field value
           if: {
             '<projectType': 'client'
@@ -188,9 +186,6 @@ add: {
         internalCostCenter: {
           label: 'Cost Center',
           type: 'string',
-          following: [ '<projectType' ],
-          // 👇 Don't use the `following` field to set the field value
-          followingIgnore: [ '<projectType' ],
           if: {
             '<projectType': 'internal'
           }
@@ -236,8 +231,6 @@ add: {
         taskSummary: {
           label: 'Task Summary',
           type: 'string',
-          following: [ '<tasks' ],
-          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.length': { $gt: 0 }
           }
@@ -246,7 +239,6 @@ add: {
         bulkActions: {
           label: 'Bulk Actions',
           type: 'checkboxes',
-          following: [ '<tasks' ],
           choices: [
             { label: 'Mark all complete', value: 'complete' },
             { label: 'Delete all', value: 'delete' }
@@ -259,8 +251,6 @@ add: {
         urgentNotice: {
           label: 'Urgent Notice',
           type: 'string',
-          following: [ '<tasks' ],
-          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.0.priority': 'high'
           }
@@ -283,7 +273,6 @@ add: {
               value: 'immediateReview'
             },
           ],
-          following: [ '<tasks' ],
           if: {
             '<tasks.priority': 'high'  // Automatically searches all array elements
           }
@@ -397,9 +386,6 @@ Also like the `if` setting, the `requiredIf` can take complex conditionals with 
 
 You can have both an `if` and `requiredIf` with different conditions on the same field. If the conditions for the `if` are not met, the `requiredIf` will be ignored.
 
-> [!IMPORTANT]
-> At this time, `requiredIf` does not support `following` parent schema fields. If this functionality is needed, create a hidden sibling field that takes its value from the parent field and then set the `requiredIf` based on the value of that "cloned" field.
-
 ```javascript
 // Example using MongoDB-style operators in requiredIf
 add: {
@@ -421,6 +407,39 @@ add: {
     requiredIf: {
       customerType: 'business',
       annualRevenue: { $gte: 50000 }
+    }
+  }
+}
+```
+
+### Requiring a field based on a parent field
+
+Inside an `array` or `object` field, `requiredIf` can check fields of the parent schema with the same `<` prefix syntax as `if`. See [Accessing parent schema fields](#accessing-parent-schema-fields). The editor marks the field as required as soon as the parent field changes, with no need to list the parent field in `following`.
+
+```javascript
+add: {
+  projectType: {
+    label: 'Project Type',
+    type: 'select',
+    choices: [
+      { label: 'Internal', value: 'internal' },
+      { label: 'Client', value: 'client' }
+    ]
+  },
+  projectDetails: {
+    label: 'Project Details',
+    type: 'object',
+    fields: {
+      add: {
+        clientBudget: {
+          label: 'Client Budget',
+          type: 'integer',
+          // 👇 Required only for client projects
+          requiredIf: {
+            '<projectType': 'client'
+          }
+        }
+      }
     }
   }
 }
