@@ -147,9 +147,13 @@ Each user connects their own AI client. The first time, the client sends them to
 2. An approval page shows which client is asking and what it will be able to do.
 3. They approve it, and the site sends them back to the client.
 
-The AI client never sees the user's password. It gets tokens that only work with the MCP server, and it renews them by itself. After 30 days the user approves it again. You can change that with the [`connectionLifetime`](/reference/modules/oauth.md#options) option of `@apostrophecms/oauth`.
+With a client that runs on the user's computer, such as Claude Code or Codex, the browser doesn't return to the site. It ends on a short page from the client saying the window can be closed. Signing in is done at that point, and the user goes back to the client.
+
+The AI client never sees the user's password. It gets tokens that only work with the MCP server, and it renews them by itself. 30 days after the user approved it, however often it was used since, they approve it again. You can change that with the [`connectionLifetime`](/reference/modules/oauth.md#options) option of `@apostrophecms/oauth`.
 
 Users see their AI clients under **Connected tools** in the user menu, and can disconnect any of them there.
+
+Signing out of the server in an AI client, or removing the server from it, doesn't always end the connection on the site. Codex, for example, only deletes its own copy of the tokens, and the connection stays active until it expires. To end a connection, disconnect it under **Connected tools**.
 
 Changing a user's password disconnects all of their AI clients, whoever changes it: the user, an admin, an email reset or the `change-password` task. Each client asks the user to log in and approve it again. Deleting a user removes all of their connections.
 
@@ -164,6 +168,81 @@ claude mcp add --transport http example-site https://www.example.com/api/v1/@apo
 ```
 
 In Claude Code, run `/mcp`, choose the server, and choose **Authenticate**. Your browser opens the approval page.
+
+### Codex
+
+Add the server:
+
+```bash
+codex mcp add example-site --url https://www.example.com/api/v1/@apostrophecms/mcp
+```
+
+Codex sees that the server uses OAuth and opens the approval page right away. To sign in again later, run `codex mcp login example-site`. In a Codex session, `/mcp` shows whether the server is connected and how many tools it has. The Codex IDE extension uses the same configuration, so the server works there too.
+
+### opencode
+
+Add the server, then sign in:
+
+```bash
+opencode mcp add example-site --url https://www.example.com/api/v1/@apostrophecms/mcp
+opencode mcp auth example-site
+```
+
+`opencode mcp auth` opens the approval page. opencode runs a background service that keeps the configuration it started with, so if the server doesn't show up after you add it, run `opencode reload`. In an opencode session, `/mcps` shows whether the server is connected. It doesn't list the tools: to see them, ask the model, or use [MCP Inspector](#mcp-inspector).
+
+### GitHub Copilot in VS Code
+
+Add the server to `~/.copilot/mcp-config.json`:
+
+<AposCodeBlock>
+
+```json
+{
+  "mcpServers": {
+    "example-site": {
+      "type": "http",
+      "url": "https://www.example.com/api/v1/@apostrophecms/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+  <template v-slot:caption>
+    ~/.copilot/mcp-config.json
+  </template>
+</AposCodeBlock>
+
+Copilot only starts MCP servers once a chat is running. Open the Chat view in agent mode and send a message first. Then open the Command Palette, run **MCP: List Servers**, choose the server, and choose **Authenticate**. If you sign in before sending a message, VS Code reports that authentication failed and leaves the server stopped, even though the site approved it. In a chat, `/mcp list` shows whether the server is connected.
+
+Disconnecting Copilot under **Connected tools** ends the connection, but VS Code keeps its old sign-in and keeps trying it, and the server stays at **Starting**. To connect again:
+
+1. Stop the server from **MCP: List Servers**.
+2. Remove the site's sign-in: under the **Accounts** icon, sign out of the site's entry, or run **Authentication: Remove Dynamic Authentication Providers**.
+3. Start the server from **MCP: List Servers**, then run **MCP: List Servers** again and choose **Authenticate**.
+
+### Cursor
+
+Cursor's documentation has moved to the Grok Build name, but the app and its configuration still use the Cursor name.
+
+To add the server, choose **Open Customize** at the top of the window, then **MCPs**, then **New MCP server** at the bottom of the page. Cursor saves the server in `~/.cursor/mcp.json`. You can also write that file yourself, or `.cursor/mcp.json` in a project:
+
+<AposCodeBlock>
+
+```json
+{
+  "mcpServers": {
+    "example-site": {
+      "url": "https://www.example.com/api/v1/@apostrophecms/mcp"
+    }
+  }
+}
+```
+  <template v-slot:caption>
+    ~/.cursor/mcp.json
+  </template>
+</AposCodeBlock>
+
+The server then appears under **MCPs**. Choose **Authorize**, to the right of its name, and your browser opens the approval page. Once it's connected, the same page lists the server's tools.
 
 ### MCP Inspector
 
@@ -187,7 +266,7 @@ To connect claude.ai:
 
 ## What a connected client can do
 
-The server offers 21 tools. Most of them are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
+The server offers up to 21 tools. The three localization tools, `get_localization`, `localize_document` and `record_localization`, are only offered on a site with more than one locale. Most of the tools are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
 
 | Tool | What it does |
 | --- | --- |
@@ -213,7 +292,7 @@ The server offers 21 tools. Most of them are the same tools ApostropheCMS's buil
 | `localize_document` | Creates a document's copy in other locales, ready to translate. Never replaces an existing copy. |
 | `record_localization` | Records that a translated copy is up to date with its source. |
 
-To see the exact tools your site offers, with their inputs, ask a connected client. Every user gets the same list. In Claude Code, run `/mcp`, choose the server, and choose **View tools**. In [MCP Inspector](#mcp-inspector), open the **Tools** tab and choose **List Tools**.
+To see the exact tools your site offers, with their inputs, ask a connected client. Every user gets the same list. In Claude Code, run `/mcp`, choose the server, and choose **View tools**. In Codex, run `/mcp verbose`. In [MCP Inspector](#mcp-inspector), open the **Tools** tab and choose **List Tools**.
 
 To list them without connecting a client, run:
 
@@ -264,6 +343,8 @@ An AI client that can also control a browser is told to use the site there only 
 
 `save_image_to_media` takes the file's data, not a URL, up to 10 MB by default. You can change that with the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
 
+How fast that goes depends on the client. Codex and opencode can run code that reads the file and passes its data to the tool. In GitHub Copilot, the model has to write out the data itself, so even a small photo can take ten minutes or more. For those clients, it's quicker to upload images in the media library and have the AI client use them from there.
+
 ## Guiding the AI client
 
 When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. The MCP server and the built-in assistant share that guidance, so you write it once:
@@ -301,6 +382,18 @@ To see the instructions exactly as AI clients receive them, run:
 node app @apostrophecms/harness:print-instructions --door=mcp
 ```
 
+### Clients that don't pass the instructions on
+
+Not every AI client gives the server's instructions to its model in full. Codex passes only the first line. GitHub Copilot doesn't pass them at all. In those clients, the model doesn't see the `guidance` option's text, and it isn't told which types have rules to read with `get_guidance`.
+
+Users of those clients can tell the model to read the rules in their own instructions file, such as `AGENTS.md` or `.github/copilot-instructions.md`:
+
+```markdown
+Before you create or change content on the ApostropheCMS site, call its get_guidance tool for the types you will work with, and follow the rules it returns.
+```
+
+That brings in each type's `aiHow` and `aiHowMcp` rules. The `guidance` option's text only reaches the model through the instructions, so rules that must hold for every client are safer in the `aiHow` of the types they apply to.
+
 ### Instructions in the AI client
 
 People can also give their own AI client instructions, for example with Claude Code's `CLAUDE.md` file and skills, or an `AGENTS.md` file. Those stay on each person's computer. The site never sees them, and other people's clients don't get them. They also can't widen what a client may do: the site checks the user's permissions on every call.
@@ -309,7 +402,7 @@ Put rules that every client must follow in the site's guidance. Leave personal p
 
 ## Testing locally
 
-Claude Code and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
+Claude Code, Codex, opencode, GitHub Copilot in VS Code, Cursor and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
 
 ### Testing a cloud client
 
@@ -339,6 +432,31 @@ claude mcp add --transport http local-site http://localhost:3000/api/v1/@apostro
   --header "Authorization: Bearer a-long-random-local-token"
 ```
 
+Codex reads the token from an environment variable that you name:
+
+```bash
+codex mcp add local-site --url http://localhost:3000/api/v1/@apostrophecms/mcp \
+  --bearer-token-env-var APOS_MCP_TOKEN
+APOS_MCP_TOKEN=a-long-random-local-token codex
+```
+
+In opencode, turn off OAuth for the server and send the header. `{env:APOS_MCP_TOKEN}` reads the variable when opencode starts its background service, so start opencode with the variable set, or use `opencode run --standalone`, which starts a private server with your current environment:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "local-site": {
+        "type": "remote",
+        "url": "http://localhost:3000/api/v1/@apostrophecms/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:APOS_MCP_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
 The site logs a warning at startup while the token is set. It's ignored when `NODE_ENV` is `production`.
 
 ## Troubleshooting
@@ -349,7 +467,7 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **The client never finishes signing in, on a project with an Astro frontend.** Astro is answering the `/.well-known/` addresses instead of passing them to ApostropheCMS. Add them to `proxyRoutes`, as in [Projects with an Astro frontend](#projects-with-an-astro-frontend).
 
-**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
+**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, but the user has to start that and approve the client again. They log in first only if they're no longer logged in to the site. claude.ai and ChatGPT show a button in the chat that opens the approval page. In Claude Code, run `/mcp`, choose the server, then **Authenticate**. Codex reports that the server needs authentication but doesn't sign in by itself: run `codex mcp login <server-name>`. In opencode, the model may only report that the connection closed, while `/mcps` shows **sign-in required**: run `opencode mcp auth <server-name>`. In GitHub Copilot, the model reports that the connection needs signing in again, and the server stays at **Starting**: see [GitHub Copilot in VS Code](#github-copilot-in-vs-code) to connect again.
 
 **The client gets a 403.** A browser-based client sent an `Origin` header from a host the site doesn't allow. Add the client's hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Clients that aren't in a browser send no `Origin` and are never refused this way.
 
