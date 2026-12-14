@@ -264,6 +264,17 @@ To connect claude.ai:
 2. Give it a name, and paste the server's full address.
 3. Choose **Connect**. claude.ai opens your site's approval page.
 
+### Sites behind Cloudflare
+
+claude.ai works with a site served through Cloudflare, as long as Cloudflare lets Anthropic's personal AI agent through. claude.ai's requests to the MCP server come from that agent, with the user agent `Claude-User`. In the Cloudflare dashboard, open the security settings for bot traffic, then **AI Crawler and Agent access policies**, and check that:
+
+- **Agents** is set to **Allow**.
+- Under **Personal Agents**, **Claude Duet, Anthropic** is set to **Allow**.
+
+A new Cloudflare site allows both. If either is set to block, the user can still sign in, but claude.ai then reports that the site refused its request, and every tool call fails. The block covers the whole site: on Cloudflare's free plan, no rule can let the agent through to the MCP server alone.
+
+Cloudflare's other bot protections on the free plan, Bot Fight Mode, Precursor and the **Training** policy, don't block claude.ai. Clients that run on your computer, such as Claude Code, aren't affected by any of these settings.
+
 ## What a connected client can do
 
 The server offers up to 21 tools. The three localization tools, `get_localization`, `localize_document` and `record_localization`, are only offered on a site with more than one locale. Most of the tools are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
@@ -413,8 +424,21 @@ ngrok http 3000
 APOS_BASE_URL=https://<your-tunnel>.ngrok-free.app npm run dev
 ```
 
+If the login or approval page is blank or unstyled through the tunnel, Vite's development server is refusing the tunnel's hostname. Add it to `server.allowedHosts` in the [project's Vite configuration](/guide/vite.md#method-2-project-configuration-file). A leading dot allows every subdomain, so the setting still works when the tunnel's address changes:
+
+```javascript
+// apos.vite.config.js
+import { defineConfig } from '@apostrophecms/vite/vite';
+
+export default defineConfig({
+  server: {
+    allowedHosts: [ '.ngrok-free.app', 'localhost' ]
+  }
+});
+```
+
 ::: warning
-A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, didn't work for this in our testing: claude.ai could sign in through it, but every tool call then failed.
+A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, doesn't work for this. Cloudflare blocks claude.ai's requests to `trycloudflare.com` addresses, so claude.ai can sign in through it, but every tool call fails. A Cloudflare Tunnel on a domain of your own works, as long as Cloudflare lets claude.ai through: see [Sites behind Cloudflare](#sites-behind-cloudflare).
 :::
 
 ### Connecting without signing in
@@ -473,7 +497,7 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **A cloud client such as claude.ai keeps loading and never connects.** It probably has only the site's address. Remove the connection and add it again with the full `/api/v1/@apostrophecms/mcp` address.
 
-**A cloud client signs in, then every tool call fails.** If the site is behind a Cloudflare quick tunnel, use ngrok instead. Otherwise, check that the site is reachable from the public internet over HTTPS.
+**claude.ai signs in, then reports that the site refused its request, or every tool call fails.** Something in front of the site is blocking claude.ai. A connection that worked before may report instead that its token expired. Through a Cloudflare quick tunnel, Cloudflare blocks every tool call: use ngrok, or a tunnel on your own domain, instead. On a site behind Cloudflare, check the settings in [Sites behind Cloudflare](#sites-behind-cloudflare). Otherwise, check that the site is reachable from the public internet over HTTPS, and that no firewall in front of it blocks the user agent `Claude-User`.
 
 **A write is refused because the document is being edited.** Someone, possibly the same user, has the document open in edit mode or an editing dialog. Close it, or exit edit mode, then ask the client to try again.
 
