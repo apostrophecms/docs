@@ -124,3 +124,55 @@ There is nothing special about "Basics." It is a default group name, but if you 
 `utility` _is_ a special group. It places fields in the right column of the content editor interface. By default, it includes "meta" fields, such as the slug and visibility fields. You are allowed to add fields to that group and move existing fields.
 
 ![The utility field group](/images/fields-utility-highlight.jpg)
+
+## Limiting who can see or edit a field
+
+A top-level field of a piece type or page type can be limited to certain users with the `editPermission` and `viewPermission` properties. Each takes an object with an `action` and a `type`: the name of a permission and the name of the module it belongs to, as checked by `apos.permission.can()`. These can be built-in permissions such as `edit` and `publish`, or custom permissions defined with the [Advanced Permission extension](/tutorials/setting-up-the-advanced-permission-pro-extension.md).
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  extend: '@apostrophecms/piece-type',
+  fields: {
+    add: {
+      internalNotes: {
+        type: 'string',
+        textarea: true,
+        label: 'Internal notes',
+        // Only users who can publish products see this field
+        viewPermission: {
+          action: 'publish',
+          type: 'product'
+        },
+        // Only admins may change it
+        editPermission: {
+          action: 'edit',
+          type: '@apostrophecms/user'
+        }
+      }
+    }
+  }
+};
+```
+<template v-slot:caption>
+  modules/product/index.js
+</template>
+
+</AposCodeBlock>
+
+`{ action: 'edit', type: '@apostrophecms/user' }` is a convenient way to limit a field to admins, since only admins may edit users by default.
+
+### `editPermission`
+
+Only users with this permission may change the field. Changes to it from anyone else are ignored, whether they come from the editor, the REST APIs or an import, and the rest of the document is still saved. A user without this permission sees the field in the editor as read-only if they have its `viewPermission`, and does not see it at all if the field has a `viewPermission` they lack or has no `viewPermission`.
+
+### `viewPermission`
+
+Users without this permission do not see the field in the editor, and do not receive it in REST API responses, including in related documents and in widgets rendered for the API. They also cannot filter, sort or count documents by it with query parameters, which would otherwise reveal its value indirectly. Fields with a `viewPermission` are not included in the search index.
+
+If a field has a `viewPermission` but no `editPermission`, users who may view it may also edit it.
+
+::: warning
+These permissions apply to the editing interface and the REST APIs. They do not hide the field from templates: a page template that outputs the field displays it to every visitor who can see the page.
+:::

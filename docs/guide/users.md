@@ -51,6 +51,8 @@ node app @apostrophecms/user:change-password username
 ```
 :::
 
+When a user's password changes, by any of these means or through a password reset, all of that user's other login sessions are logged out and their other bearer tokens stop working. When users change their own password, for instance in Personal Settings, the session or bearer token they used to make the change stays logged in. Disabling a user or moving them to the archive ends all of their sessions and bearer tokens, and they stay ended if the user is enabled or restored later.
+
 You can [read more about permissions and content workflows](/guide/permissions-and-workflow.md) to see how these roles work together in practice.
 
 ## Logging into an ApostropheCMS website

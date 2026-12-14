@@ -19,6 +19,7 @@ This reference is unusual compared to other reference pages in that it documents
 |---|---|---|
 | [`fileGroups`](#filegroups) | Array | Assigns uploaded files to either an 'image' or 'office' category to allow for upload and manipulation. |
 | [`addFileGroups`](#addfilegroups) | Array | Allows addition of extension(s) to existing groups or creation of new groups. |
+| [`svgSanitizationLimits`](#svgsanitizationlimits) | Object | Limits the memory and time that sanitizing an uploaded SVG file may take. |
 
 ### `fileGroups`
 
@@ -152,6 +153,31 @@ This example will make a new group, `logfiles`, but leave the `images` and `offi
 
 ::: info
 A single `addFileGroups` option can be used to both alter existing groups and add new groups by passing multiple objects in the array.
+:::
+
+### `svgSanitizationLimits`
+
+Uploaded SVG files are sanitized to remove scripts and other unsafe markup before they are stored. Sanitization runs in a worker thread, and an upload is rejected as invalid if sanitizing it needs more memory or time than allowed. This option is an object with two optional properties: `memory`, in megabytes (defaults to `512`), and `time`, in milliseconds (defaults to `30000`).
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  options: {
+    svgSanitizationLimits: {
+      memory: 256,
+      time: 10000
+    }
+  }
+};
+```
+<template v-slot:caption>
+modules/@apostrophecms/attachment/index.js
+</template>
+</AposCodeBlock>
+
+::: info
+An upload with the extension of an image type that Apostrophe sizes (`.gif`, `.jpg`, `.png` or `.webp`) must contain a GIF, JPEG, PNG or WebP image, and is otherwise rejected. A GIF, JPEG, PNG or WebP image uploaded with the wrong one of those extensions is still stored with the correct extension. SVG files must be uploaded with the `.svg` extension, which is what causes them to be sanitized.
 :::
 
 ## Configuration

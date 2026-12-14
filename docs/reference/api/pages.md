@@ -337,6 +337,10 @@ const document = await response.json();
 
 The successful `PUT` request returns the newly created document. See the [page document response example](#page-document-response-example) below for a sample response body. In case of an error an appropriate HTTP status code is returned.
 
+### Changing a page's type
+
+A `PUT` or `PATCH` request may change a page's `type` to another page type. If the user may publish pages of the new type but not of the page's current type, which can happen when the page types have different `publishRole` options, the change is refused. Otherwise the user could change the type of a draft they may not publish and then publish it. Users who may publish neither type, such as contributors, can still change a page's type.
+
 ## `PATCH /api/v1/@apostrophecms/page/:_id`
 
 ### Query parameters

@@ -47,7 +47,7 @@ Apostrophe provides built-in REST end points for all [piece types](/reference/gl
 
 #### More about pagination
 
-Apostrophe REST APIs are paginated. Use `page` and `perPage`, not `skip` and `limit`. For best performance, load content when you need it and avoid large values for `perPage`.
+Apostrophe REST APIs are paginated. Use `page` and `perPage`, not `skip` and `limit`. For best performance, load content when you need it and avoid large values for `perPage`. Requests limited to a piece type's [`publicApiProjection`](/reference/modules/piece-type.md#publicapiprojection), such as those made without authentication, receive at most the number of pieces set by its [`publicApiMaxPerPage`](/reference/modules/piece-type.md#publicapimaxperpage) option (`100` by default) per page.
 
 #### More about search
 

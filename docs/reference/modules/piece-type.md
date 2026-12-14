@@ -20,6 +20,7 @@ The only reason to configure this module directly would be to apply the changes 
 | [`localized`](#localized) | Boolean | Set to `false` to exclude the doc type in the locale system. |
 | [`perPage`](#perpage) | Integer | The number of pieces to include in a set of `GET` request results. |
 | [`pluralLabel`](#plurallabel) | String | The plural readable label for the piece type. |
+| [`publicApiMaxPerPage`](#publicapimaxperpage) | Integer | The largest `perPage` value accepted by public REST API requests. Defaults to `100`. |
 | [`publicApiProjection`](#publicapiprojection) | Object | Piece fields to make available via a public REST API route. |
 | [`quickCreate`](#quickcreate) | Boolean | Set to `true` to add the piece type to the quick create menu. |
 | [`searchable`](#searchable) | Boolean | Set to `false` to remove the piece type from search results. |
@@ -199,6 +200,29 @@ modules/article/index.js
 </AposCodeBlock>
 
 Unauthenticated [`GET /api/v1/article`](/reference/api/pieces.md#get-api-v1-piece-name) requests would return each piece with only the `title`, `authorName`, and `_url` properties.
+
+### `publicApiMaxPerPage`
+
+Requests that are limited to the [`publicApiProjection`](#publicapiprojection), such as `GET` requests made without authentication, may ask for at most this many pieces per page. A larger `perPage` value is reduced to this one. Defaults to `100`. Requests with full REST API access, such as those made by users who can edit the piece type or with an API key or bearer token, are not limited by this option.
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  extend: '@apostrophecms/piece-type',
+  options: {
+    publicApiProjection: {
+      title: 1,
+      _url: 1
+    },
+    publicApiMaxPerPage: 50
+  }
+}
+```
+<template v-slot:caption>
+modules/article/index.js
+</template>
+</AposCodeBlock>
 
 ### `quickCreate`
 

@@ -45,6 +45,10 @@ convert days to seconds, you can use logic like: `86400 * days`
 
 Can be set to an object with the subproperties `allowedAttempts` (defaults to 3), `perMinutes` (defaults to 1), and `lockoutMinutes` (defaults to 1). Prevents brute-force guessing of a single user's password.
 
+Attempts are counted per account: when the name entered matches a user by username or email address, both count toward the same limit, under the user's username. Each attempt is counted before the password is checked, so simultaneous requests cannot get past the limit. Late login requirements, such as a one-time code from `@apostrophecms/login-totp`, are limited the same way. A successful login clears the count.
+
+The count is kept with [`apos.cache`](/reference/modules/cache.md), using its atomic `incr()` method.
+
 ### `whoamiFields`
 
 An array of additional user field names to include in responses from the `/api/v1/@apostrophecms/login/whoami` endpoint. These fields are combined with `minimumWhoamiFields` to determine what user information is returned.
@@ -90,7 +94,7 @@ export default {
 ## API Routes
 
 ### POST `/api/v1/@apostrophecms/login/login`
-Authenticates a user and returns a bearer token or establishes a session. See the [REST API reference](/reference/api/authentication.html#bearer-tokens) for details.
+Authenticates a user and returns a bearer token or establishes a session. See the [REST API reference](/reference/api/authentication.html#bearer-tokens) for details. A request for a session (`session: true`) made by a page on another origin is refused unless that origin is listed in the [`csrf.allowedOrigins` option](/reference/modules/express.md#csrf) of `@apostrophecms/express`.
 
 ### POST `/api/v1/@apostrophecms/login/logout` 
 Ends the current user session and invalidates tokens. See the [REST API reference](/reference/api/authentication.html#end-session) for details.

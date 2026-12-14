@@ -19,7 +19,7 @@ Nunjucks remains fully supported, so this page describes current, working functi
 | `json` | `apos.template.jsonForHtml(data)` returns the same script-tag-safe JSON string the filter did. Embed it with <span v-pre>`<script dangerouslySetInnerHTML={{ __html: apos.template.jsonForHtml(data) }} />`</span> — no `safe()` call needed, that was Nunjucks-only |
 | `jsonAttribute` | **Not needed at all.** JSX escapes every attribute value automatically before serializing it, which is exactly what this filter did by hand for Nunjucks. Just write `data-foo={JSON.stringify(data)}` — reapplying the filter's manual escaping on top would double-escape it |
 | `query` | `qs.stringify(data)` — `qs` isn't exposed as an Apostrophe helper, but it's the same npm package Apostrophe uses internally; add it as a direct dependency of your project and import it. `URLSearchParams` covers simple flat objects but not `qs`'s bracket notation for nested values |
-| `striptags` | No built-in needed — inline the same regex the filter uses: `data.replace(/(<([^>]+)>)/ig, '')` |
+| `striptags` | No built-in needed — inline the same replacement the filter uses, which runs in linear time even on input with many unclosed `<` characters: `data.replace(/<([^>]*)(>\|$)/g, (match, inner, end) => ((inner && end) ? '' : match))` |
 
 Custom filters registered with `addFilter()` are likewise Nunjucks-only. In JSX, import the function and call it.
 :::
@@ -154,6 +154,8 @@ Turns a JavaScript Date object into a string, as specified by `format`. For form
 ### `| json`
 
 Turns JavaScript data into a JSON string, **correctly escaped for safe use inside a** `script` **tag in the middle of an HTML document.** Note that it is **not** safe to use the Nunjucks `dump` filter in this way. This filter is not for attributes; see `jsonAttribute`.
+
+Every `<` character in the output is written as the JSON escape `\u003c`, so the result can never close the `script` tag or open an HTML comment. The JSON is still valid, and parses to exactly the same data.
 
 ### `| jsonAttribute(options)`
 

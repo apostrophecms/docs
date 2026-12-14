@@ -229,11 +229,19 @@ fields(self, options) {
       last: true
     }
   };
+  // These fields choose which remote script runs on every page, including
+  // the login page, so only admins may see or change them
+  const trackingCodePermission = {
+    action: 'edit',
+    type: '@apostrophecms/user'
+  };
   if (options.seoGoogleTagManager) {
     add.seoGoogleTagManager = {
-      label: 'aposSeo:gtmIdHelp',
+      label: 'aposSeo:gtmId',
       type: 'string',
-      help: 'aposSeo:gtmIdHelp'
+      help: 'aposSeo:gtmIdHelp',
+      viewPermission: trackingCodePermission,
+      editPermission: trackingCodePermission
     };
     group.seo.fields.push('seoGoogleTagManager');
   }
@@ -241,7 +249,9 @@ fields(self, options) {
     add.seoGoogleTrackingId = {
       label: 'aposSeo:gaId',
       type: 'string',
-      help: 'aposSeo:gaIdHelp'
+      help: 'aposSeo:gaIdHelp',
+      viewPermission: trackingCodePermission,
+      editPermission: trackingCodePermission
     };
     group.seo.fields.push('seoGoogleTrackingId');
   }
@@ -262,7 +272,7 @@ fields(self, options) {
 }
 ```
 
-The `seo-fields-global` module of the extension also disables the SEO fields for the global piece-type, but adds several other schema fields to a tab labeled with the `aposSeo:group` translation string. In this case, rather than add a `fields` object directly, the object is being returned from a function that uses conditionals to check whether three different options have been enabled. These options can be passed to the `@apostrophecms/global` module from two different places at project level. In the `README.md` file of the extension package it demonstrates enabling them by adding the module to the `modules` object of the `app.js` file.
+The `seo-fields-global` module of the extension also disables the SEO fields for the global piece-type, but adds several other schema fields to a tab labeled with the `aposSeo:group` translation string. In this case, rather than add a `fields` object directly, the object is being returned from a function that uses conditionals to check whether three different options have been enabled. The Google Tag Manager and Google Analytics fields use [`viewPermission` and `editPermission`](/guide/content-schema.md#limiting-who-can-see-or-edit-a-field) so that only admins can see or change them, because they decide which third-party script runs on every page of the site. These options can be passed to the `@apostrophecms/global` module from two different places at project level. In the `README.md` file of the extension package it demonstrates enabling them by adding the module to the `modules` object of the `app.js` file.
 
 ``` javascript
 import apostrophe from 'apostrophe';
