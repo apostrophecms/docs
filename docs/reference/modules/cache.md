@@ -65,25 +65,6 @@ This method clears an entire namespace. To overwrite a single key's value, just 
 ### `async delete(namespace, key)`
 The `delete()` method is asynchronous and should be called with await. The method allows the removal of a single `key` from the specified `namespace`.
 
-### `async incr(namespace, key, lifetime)`
-The `incr()` method is asynchronous and should be called with await. It atomically adds 1 to the number cached under `key` in `namespace` and returns the result. If there is no such number, or it has expired, the count starts over at 1 and expires after the optional `lifetime`, in seconds. Incrementing an existing number does not change when it expires. Simultaneous calls are each counted, so this method is suitable for counting attempts against a limit, as the [login throttle](/reference/modules/login.md#throttle) does.
-
-#### Example
-
-```javascript
-…
-// Allow 10 requests per minute per IP address
-const count = await self.apos.cache.incr('myRateLimit', req.ip, 60);
-if (count > 10) {
-  throw self.apos.error('forbidden');
-}
-…
-```
-
-::: info
-Alternative cache implementations, such as [`@apostrophecms/cache-redis`](https://github.com/apostrophecms/apostrophe/tree/main/packages/cache-redis), should implement `incr()` as well. For one that does not, Apostrophe falls back to its `get()` and `set()` methods under a lock, which is slower and starts the lifetime over with each increment.
-:::
-
 ## Module tasks
 
 ### `clear-cache <namespace(s)>`
