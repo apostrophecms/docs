@@ -236,7 +236,7 @@ When a client connects, the server sends it instructions: how to work with its t
 
 - **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request, to the built-in assistant and MCP clients alike. See the first example below.
 - **A type's `aiWhen` option:** one line on when to use the type. A type is a module that defines one kind of content, such as the `article` piece type or the `default-page` page type. The instructions list each type with guidance, next to its name.
-- **A type's `aiHow` option:** longer rules for working with the type. To keep the instructions short, they're not included there. The instructions only note that the type has rules, and the AI client reads them with `get_guidance` before it works with the type.
+- **A type's `aiHow` option:** longer rules for working with the type. To save tokens, these rules aren't sent to the AI client until it asks for them with `get_guidance`.
 
 `aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it.
 
