@@ -7,7 +7,7 @@ description: "Turn on ApostropheCMS's MCP server so editors can read and edit si
 
 ApostropheCMS includes a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. With it, an AI client your team already uses, such as Claude Code or another MCP client, can find, read, create and edit your site's content.
 
-The AI client brings its own model. The MCP server never calls an AI service and never uses the site's own AI providers. It gives the client a set of tools for working with content, and runs each tool call as the user who connected the client.
+The AI client brings its own model. The MCP server never calls an AI service and never uses the site's own AI providers. It gives the client a set of tools for working with content, and runs each tool call as the user who connected the client, or with the role of the [API key](#connecting-with-an-api-key) the client sent.
 
 ::: info
 **An AI client can only do what the connected user can do.** Every tool call runs with that user's permissions. A contributor's AI client can't publish, an editor's can't touch types the editor can't edit, and no AI client can read or change users and permission groups.
@@ -264,6 +264,91 @@ To connect claude.ai:
 2. Give it a name, and paste the server's full address.
 3. Choose **Connect**. claude.ai opens your site's approval page.
 
+### Sites behind Cloudflare
+
+claude.ai works with a site served through Cloudflare, as long as Cloudflare lets Anthropic's personal AI agent through. claude.ai's requests to the MCP server come from that agent, with the user agent `Claude-User`. In the Cloudflare dashboard, open the security settings for bot traffic, then **AI Crawler and Agent access policies**, and check that:
+
+- **Agents** is set to **Allow**.
+- Under **Personal Agents**, **Claude Duet, Anthropic** is set to **Allow**.
+
+A new Cloudflare site allows both. If either is set to block, the user can still sign in, but claude.ai then reports that the site refused its request, and every tool call fails. The block covers the whole site: on Cloudflare's free plan, no rule can let the agent through to the MCP server alone.
+
+Cloudflare's other bot protections on the free plan, Bot Fight Mode, Precursor and the **Training** policy, don't block claude.ai. Clients that run on your computer, such as Claude Code, aren't affected by any of these settings.
+
+## Connecting with an API key
+
+An API key lets an AI agent connect when no one is there to sign in. Examples are a scheduled content pipeline, or an agent in your own backend that drafts content for editors to review. The agent sends the key instead of going through OAuth. There's nothing to approve, and the connection doesn't end after 30 days.
+
+People connecting their own AI clients should keep using OAuth. Their changes then carry their own names and permissions, and they can disconnect a client themselves. Programs that don't use AI should use the [REST API](/reference/api/authentication.md) instead.
+
+### Setting keys
+
+Set keys in the `apiKeys` option of `@apostrophecms/mcp`. Each property of the option is a key, and its value is an object with a `username` and a `role`. Read the keys from environment variables rather than committing them:
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  options: {
+    apiKeys: {
+      [process.env.MCP_PIPELINE_KEY]: {
+        username: 'product-pipeline',
+        role: 'editor'
+      },
+      [process.env.MCP_SUPPORT_KEY]: {
+        username: 'support-drafts',
+        role: 'contributor'
+      }
+    }
+  }
+};
+```
+  <template v-slot:caption>
+    modules/@apostrophecms/mcp/index.js
+  </template>
+</AposCodeBlock>
+
+- **Each key must be at least 32 characters.** To make one, run `openssl rand -base64 48`.
+- **`username` names the key. It isn't a user of the site.** No user is loaded, and none needs to exist. The name appears wherever a user's name would: in the server's logs, the change log and the document's history.
+- **`role` alone decides what the key can do.** It's `admin`, `editor` or `contributor`. If you leave it out, it's `admin`.
+- **Give each program its own key.** You can then replace or remove one key without touching the others, and the change log shows which program made each change. Each key needs its own `username`.
+
+The site refuses to start if a key is shorter than 32 characters, has no `username`, has an unknown role, or has the same `username` as another key. This also catches an environment variable that isn't set, because the key is then too short. The error names the key by its `username`, never by the key itself.
+
+In a multisite project, each site has its own `@apostrophecms/mcp` options, so each site has its own keys. A key for one site doesn't work on another.
+
+### What a key can do
+
+| Role | Read drafts | Create and edit | Publish |
+| --- | --- | --- | --- |
+| `admin` | Yes | Yes | Yes |
+| `editor` | Yes | Yes | Yes |
+| `contributor` | Yes | Yes, as drafts | No |
+
+The rules for OAuth connections apply to keys too:
+
+- No key can read or change users or permission groups.
+- The [`publishMcp`](/reference/modules/harness.md#options) option still decides whether `publish_document` is offered.
+- A write is refused if the document was saved since the key's agent read it. Each key keeps its own record of what it read.
+
+With [Advanced Permission](https://apostrophecms.com/extensions/advanced-permission), a key gets its role's rights on every content type and in every locale. You can't limit it to particular types or locales, as you can limit a group.
+
+::: warning
+**A leaked key gives its full role, and it never expires.** Choose `contributor` or `editor` unless the agent needs `admin`. Keep keys out of your repository, including any MCP configuration file you commit.
+:::
+
+### Sending the key
+
+The agent sends the key in an `Authorization: Bearer <key>` header, to the same address OAuth clients use. Any MCP client or agent framework that lets you set a custom header for a remote server can use a key. If the client still tries to sign in, turn off OAuth for that server in the client's settings.
+
+### Replacing a key
+
+1. Add the new key beside the old one, with a different `username`, and restart the site.
+2. Switch the agent to the new key.
+3. Remove the old key, and restart the site again.
+
+To revoke a key, remove it and restart the site. There's no admin UI for keys.
+
 ## What a connected client can do
 
 The server offers up to 21 tools. The three localization tools, `get_localization`, `localize_document` and `record_localization`, are only offered on a site with more than one locale. Most of the tools are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
@@ -322,7 +407,7 @@ Every write result tells the AI client whether the change is live or waiting in 
 **The site doesn't confirm large changes over MCP.** The built-in assistant asks before a change that touches many documents, but over MCP only the AI client's own approval prompt applies. A user who chose "always allow" for the server's tools isn't asked at all.
 :::
 
-Every change is in the change log, marked as made by AI, under the user's name. `get_changes` reads it back. Entries from MCP writes are kept for 60 days. You can change that with the [`changeLogExpireAfter`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
+Every change is in the change log, marked as made by AI, under the user's name, or the key's `username`. `get_changes` reads it back. Entries from MCP writes are kept for 60 days. You can change that with the [`changeLogExpireAfter`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
 
 ### What isn't available over MCP
 
@@ -413,51 +498,22 @@ ngrok http 3000
 APOS_BASE_URL=https://<your-tunnel>.ngrok-free.app npm run dev
 ```
 
-::: warning
-A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, didn't work for this in our testing: claude.ai could sign in through it, but every tool call then failed.
-:::
+If the login or approval page is blank or unstyled through the tunnel, Vite's development server is refusing the tunnel's hostname. Add it to `server.allowedHosts` in the [project's Vite configuration](/guide/vite.md#method-2-project-configuration-file). A leading dot allows every subdomain, so the setting still works when the tunnel's address changes:
 
-### Connecting without signing in
+```javascript
+// apos.vite.config.js
+import { defineConfig } from '@apostrophecms/vite/vite';
 
-For scripts and quick tests, you can skip OAuth with a development token. Set `APOS_MCP_DEV_TOKEN` to a token of at least 16 characters and a username:
-
-```bash
-APOS_MCP_DEV_TOKEN=a-long-random-local-token:admin npm run dev
-```
-
-Requests that send `Authorization: Bearer a-long-random-local-token` act as that user. For example, with Claude Code:
-
-```bash
-claude mcp add --transport http local-site http://localhost:3000/api/v1/@apostrophecms/mcp \
-  --header "Authorization: Bearer a-long-random-local-token"
-```
-
-Codex reads the token from an environment variable that you name:
-
-```bash
-codex mcp add local-site --url http://localhost:3000/api/v1/@apostrophecms/mcp \
-  --bearer-token-env-var APOS_MCP_TOKEN
-APOS_MCP_TOKEN=a-long-random-local-token codex
-```
-
-In opencode, turn off OAuth for the server and send the header. `{env:APOS_MCP_TOKEN}` reads the variable when opencode starts its background service, so start opencode with the variable set, or use `opencode run --standalone`, which starts a private server with your current environment:
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "local-site": {
-        "type": "remote",
-        "url": "http://localhost:3000/api/v1/@apostrophecms/mcp",
-        "oauth": false,
-        "headers": { "Authorization": "Bearer {env:APOS_MCP_TOKEN}" }
-      }
-    }
+export default defineConfig({
+  server: {
+    allowedHosts: [ '.ngrok-free.app', 'localhost' ]
   }
-}
+});
 ```
 
-The site logs a warning at startup while the token is set. It's ignored when `NODE_ENV` is `production`.
+::: warning
+A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, doesn't work for this. Cloudflare blocks claude.ai's requests to `trycloudflare.com` addresses, so claude.ai can sign in through it, but every tool call fails. A Cloudflare Tunnel on a domain of your own works, as long as Cloudflare lets claude.ai through: see [Sites behind Cloudflare](#sites-behind-cloudflare).
+:::
 
 ## Troubleshooting
 
@@ -469,11 +525,13 @@ The site logs a warning at startup while the token is set. It's ignored when `NO
 
 **The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, but the user has to start that and approve the client again. They log in first only if they're no longer logged in to the site. claude.ai and ChatGPT show a button in the chat that opens the approval page. In Claude Code, run `/mcp`, choose the server, then **Authenticate**. Codex reports that the server needs authentication but doesn't sign in by itself: run `codex mcp login <server-name>`. In opencode, the model may only report that the connection closed, while `/mcps` shows **sign-in required**: run `opencode mcp auth <server-name>`. In GitHub Copilot, the model reports that the connection needs signing in again, and the server stays at **Starting**: see [GitHub Copilot in VS Code](#github-copilot-in-vs-code) to connect again.
 
+**A client that sends an API key gets a 401.** The site doesn't have that key. Check that the agent sends the same key as the site's environment variable, and that the site was restarted after the key was added. A key removed from `apiKeys` stops working at the next restart.
+
 **The client gets a 403.** A browser-based client sent an `Origin` header from a host the site doesn't allow. Add the client's hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Clients that aren't in a browser send no `Origin` and are never refused this way.
 
 **A cloud client such as claude.ai keeps loading and never connects.** It probably has only the site's address. Remove the connection and add it again with the full `/api/v1/@apostrophecms/mcp` address.
 
-**A cloud client signs in, then every tool call fails.** If the site is behind a Cloudflare quick tunnel, use ngrok instead. Otherwise, check that the site is reachable from the public internet over HTTPS.
+**claude.ai signs in, then reports that the site refused its request, or every tool call fails.** Something in front of the site is blocking claude.ai. A connection that worked before may report instead that its token expired. Through a Cloudflare quick tunnel, Cloudflare blocks every tool call: use ngrok, or a tunnel on your own domain, instead. On a site behind Cloudflare, check the settings in [Sites behind Cloudflare](#sites-behind-cloudflare). Otherwise, check that the site is reachable from the public internet over HTTPS, and that no firewall in front of it blocks the user agent `Claude-User`.
 
 **A write is refused because the document is being edited.** Someone, possibly the same user, has the document open in edit mode or an editing dialog. Close it, or exit edit mode, then ask the client to try again.
 

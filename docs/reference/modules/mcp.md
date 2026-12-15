@@ -6,7 +6,7 @@ extends: '@apostrophecms/module'
 
 <AposRefExtends :module="$frontmatter.extends" />
 
-This module is the site's [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. It lets an outside AI client, such as Claude Code or another MCP client, work on the site's content with the same content tools as ApostropheCMS's built-in AI assistant. Each call runs as the user who connected the tool, with that user's permissions.
+This module is the site's [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. It lets an outside AI client, such as Claude Code or another MCP client, work on the site's content with the same content tools as ApostropheCMS's built-in AI assistant. Each call runs as the user who connected the tool, with that user's permissions, or with the role of an API key from the `apiKeys` option.
 
 The server is off by default. To turn it on, set the module's top-level `enabled` property to `true`, beside `options` rather than inside it:
 
@@ -32,6 +32,7 @@ For setting up and connecting clients, see [Connecting AI clients to the MCP ser
 |`maxImageSize` | Integer | The largest image `save_image_to_media` accepts, in bytes. Defaults to the [attachment module's](/reference/modules/attachment.md) `maxSize` when that is a number of bytes, otherwise 10,000,000 (10 MB). See [Large images](#large-images). |
 |`seenLimit` | Integer | How many documents each connection remembers for the check that refuses a write to a document saved since the client read it: the most recently read or written. A write to a document the connection no longer remembers isn't checked. Defaults to `100`. |
 |`changeLogExpireAfter` | Number | How long change log entries from MCP writes are kept, in seconds. Defaults to 60 days (`5184000`). `0` keeps them for good. |
+|`apiKeys` | Object | Keys that AI agents can send as `Authorization: Bearer <key>` instead of signing in through OAuth. Each property is a key of at least 32 characters, set to `{ username, role }`. `username` names the key in logs and the change log, and no user by that name needs to exist. `role` is `admin` (the default), `editor` or `contributor`. Each key needs its own `username`. Read keys from environment variables rather than committing them. See [Connecting with an API key](/guide/mcp-server.md#connecting-with-an-api-key). |
 |`allowedOrigins` | Array | The hostnames a browser-sent `Origin` header may name. A request from any other origin is refused with a 403. Requests with no `Origin`, which includes every client that isn't running in a browser, are always accepted. Defaults to the hostname of the site's `baseUrl`, or `localhost` when it has none. |
 
 ### Large images
@@ -55,14 +56,6 @@ export default {
     modules/@apostrophecms/express/index.js
   </template>
 </AposCodeBlock>
-
-## Environment variables
-
-### `APOS_MCP_DEV_TOKEN`
-
-For development only. Set it to `<token>:<username>`, with a token of at least 16 characters. Requests to the server that send `Authorization: Bearer <token>` then act as that user, without OAuth. The site logs a warning at startup while it's set.
-
-It's ignored when `NODE_ENV` is `production`.
 
 ## Module tasks
 
