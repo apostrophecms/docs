@@ -1,4 +1,5 @@
 ---
+title: "Conditional schema fields in ApostropheCMS"
 prev:
   text: 'Content fields'
   link: 'guide/content-schema.md'
@@ -63,9 +64,9 @@ add: {
     type: 'integer'
   },
   assignee: {
-  type: 'string',
-  label: 'Assignee',
-},
+    type: 'string',
+    label: 'Assignee'
+  },
   escalationNotes: {
     label: 'Escalation Notes',
     type: 'string',
@@ -82,7 +83,7 @@ add: {
 ```
 > [!NOTE]
 > For the `assignee` field we are checking that the string length is greater than `0` characters.
-> We can't use `$exists: true` because an empty string is truthy.
+> We can't use `$exists: true` because it only rejects `null` and `undefined`, and an empty string is neither.
 
 ### Supported comparison operators
 
@@ -100,7 +101,7 @@ add: {
 
 > [!NOTE]
 > The `$eq` operator differs slightly from MongoDB's implementation when working with arrays:
-> - When comparing arrays, ApostropheCMS matches if all condition values exist in the document array (order doesn't matter)
+> - When comparing arrays, ApostropheCMS matches if both arrays have the same length and all condition values exist in the document array (order doesn't matter)
 > - When the document field is an array but the condition isn't, ApostropheCMS matches if the condition value exists anywhere in the array
 >
 > MongoDB's `$eq` requires exact array matches including order and length.
@@ -110,18 +111,19 @@ add: {
 You can combine multiple operators on the same field for range checks and complex validation:
 
 ```javascript
-// Show field only for users aged 18-65 with a valid email
+// Show field only for users aged 18-65 who entered an email address,
+// with a score above 50 that isn't exactly 75
 if: {
   age: {
     $gte: 18,
     $lte: 65
   },
-  email: {
-    $ne: ''  // Not empty string (implies existence for practical purposes)
+  'email.length': {
+    $gt: 0  // Not empty and not missing
   },
-  status: {
-    $in: ['active', 'verified'],
-    $ne: 'suspended'
+  score: {
+    $gt: 50,
+    $ne: 75
   }
 }
 ```
@@ -136,16 +138,15 @@ While there's no `$not` operator, you can achieve negation using other operators
 > [!INFO]
 > When using `$exists`, a value of `true` checks that the field has a value (not null or undefined), while `false` checks that the field is null or undefined. Again, an empty string will evaluate as `true`, so use either `$ne` or check the length.
 
-## Nested Conditional Fields
+## Nested conditional fields
 
-You can also create a hierarchy of conditional fields where child field visibility depends on a parent field. While the display of this parent field, in turn, is influenced by the value of another field in the schema. The child fields will remain hidden until both the parent field conditional display criteria is satisfied and the value of the parent field fulfills the child field conditional.
+You can also create a hierarchy of conditional fields where child field visibility depends on a parent field, while the display of this parent field, in turn, is influenced by the value of another field in the schema. The child fields will remain hidden until both the parent field conditional display criteria is satisfied and the value of the parent field fulfills the child field conditional.
 
 ## Accessing parent schema fields
 
-When working with nested schemas (like `array` or `object` fields), conditional fields can access values from parent schema fields using the `following` property with the same `<` prefix syntax used for dynamic choices.
+Inside `array` and `object` fields, the `if` and `requiredIf` conditions of a subfield can check the values of parent schema fields with a `<` prefix, the same syntax used by `following` for dynamic choices. The subfield does not need to list those fields in `following`.
 
-> [!IMPORTANT]
-> If you need to use a parent schema field for conditional display of a `string` field, and you do not want the value of that followed field to be used for the string value you need to pass any `following` fields into a `followingIgnore` property. If you do want to set a value from one of the `following` fields, leave that field out of the array passed to the `followingIgnore` property.
+This does not reach into widgets. A widget's conditions can only check fields of that widget, never fields of the page or piece that contains it. Widgets are independent of the document they sit in, so that they can be copied and pasted into any document that allows that widget type.
 
 ### Parent field access syntax reference
 
@@ -177,7 +178,6 @@ add: {
         clientBudget: {
           label: 'Client Budget',
           type: 'integer',
-          following: [ '<projectType' ],
           // 👇 Access parent field value
           if: {
             '<projectType': 'client'
@@ -186,9 +186,6 @@ add: {
         internalCostCenter: {
           label: 'Cost Center',
           type: 'string',
-          following: [ '<projectType' ],
-          // 👇 Don't use the `following` field to set the field value
-          followingIgnore: [ '<projectType' ],
           if: {
             '<projectType': 'internal'
           }
@@ -234,8 +231,6 @@ add: {
         taskSummary: {
           label: 'Task Summary',
           type: 'string',
-          following: [ '<tasks' ],
-          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.length': { $gt: 0 }
           }
@@ -244,7 +239,6 @@ add: {
         bulkActions: {
           label: 'Bulk Actions',
           type: 'checkboxes',
-          following: [ '<tasks' ],
           choices: [
             { label: 'Mark all complete', value: 'complete' },
             { label: 'Delete all', value: 'delete' }
@@ -257,8 +251,6 @@ add: {
         urgentNotice: {
           label: 'Urgent Notice',
           type: 'string',
-          following: [ '<tasks' ],
-          followingIgnore: [ '<tasks' ],
           if: {
             '<tasks.0.priority': 'high'
           }
@@ -281,7 +273,6 @@ add: {
               value: 'immediateReview'
             },
           ],
-          following: [ '<tasks' ],
           if: {
             '<tasks.priority': 'high'  // Automatically searches all array elements
           }
@@ -294,7 +285,7 @@ add: {
 
 ## Complex conditions
 
-In addition to simple field names and comparison operators, the conditional object can take the name of a method as a key. The sibling field value will be compared using strict equivalence to the value returned from the method. You cannot use MongoDB-like conditionals (like `$eq`, `$gt`, etc.) to test the returned values, only strict equivalence is supported. Like simple conditional fields, the returned value should be a string, number, boolean, or any [primitive value](https://developer.mozilla.org/en-US/docs/Glossary/Primitive).
+In addition to simple field names and comparison operators, the conditional object can take the name of a method as a key. The value returned from the method will be compared to the condition value using strict equivalence. You cannot use MongoDB-like conditionals (like `$eq`, `$gt`, etc.) to test the returned values, only strict equivalence is supported. Like simple conditional fields, the returned value should be a string, number, boolean, or any [primitive value](https://developer.mozilla.org/en-US/docs/Glossary/Primitive).
 
 This conditional method can either be defined in the `methods` section of the same module as the conditional field, or another module by prefixing the method with the name of defining module followed by a colon. In either case, the method name must have parentheses appended to the end.
 
@@ -337,11 +328,11 @@ export default {
       async isSponsored(req, { docId }) {
         // code to check sponsorship, potentially to outside API
         const response = await fetch(url, {options});
-        const grantData = await response.json();
-        if (grantData.sponsored === true) {
+        const sponsorData = await response.json();
+        if (sponsorData.sponsored === true) {
           // show the field
           return true;
-        };
+        }
         // don't show the field
         return false;
       }
@@ -360,7 +351,7 @@ modules/article/index.js
 
 **The `if` setting may contain more than one condition.** When there is more than one, **all conditions must be met** before the field will be active (AND logic). These conditions can be a mix of simple comparisons, MongoDB-style operators, comparisons to other schema fields within the same modal, and calls to a method.
 
-In the next example, `seenMovie` must be `true` *and* `votingOpen()` must be `true` for the rating field to appear.
+In the next example, `seenMovie` must be `true` *and* `votingStillOpen()` must be `true` for the rating field to appear.
 
 ```javascript
 // A field schema's `add` configuration
@@ -389,14 +380,11 @@ By default, multiple conditions use AND logic - all must be true. For OR logic (
 
 ## Conditional field requirement
 
-In addition to conditionally displaying a field, you can also conditionally mark a field as `required: true` based on the value of another field using the `requiredIf` setting. Like `if`, this property takes an object with keys *matching the names of other fields in the same schema*. The condition values must match the sibling field values *exactly* to pass, use MongoDB-style comparison operators, or dot notation.
+In addition to conditionally displaying a field, you can also conditionally mark a field as `required: true` based on the value of another field using the `requiredIf` setting. Like `if`, this property takes an object with keys *matching the names of other fields in the same schema*. The condition values can match the sibling field values *exactly*, use MongoDB-style comparison operators, or use dot notation.
 
-Also like the `if` setting, the `requiredIf` can take complex conditionals with a mix of comparisons to other schema fields within the same modal, and calls to a method. All conditions must be met before the field will be active.
+Also like the `if` setting, the `requiredIf` can take complex conditionals with a mix of comparisons to other schema fields within the same modal, and calls to a method. All conditions must be met before the field becomes required.
 
 You can have both an `if` and `requiredIf` with different conditions on the same field. If the conditions for the `if` are not met, the `requiredIf` will be ignored.
-
-> [!IMPORTANT]
-> At this time, `requiredIf` does not support `following` parent schema fields. If this functionality is needed, create a hidden sibling field that takes its value from the parent field and then set the `requiredIf` based on the value of that "cloned" field.
 
 ```javascript
 // Example using MongoDB-style operators in requiredIf
@@ -419,6 +407,39 @@ add: {
     requiredIf: {
       customerType: 'business',
       annualRevenue: { $gte: 50000 }
+    }
+  }
+}
+```
+
+### Requiring a field based on a parent field
+
+Inside an `array` or `object` field, `requiredIf` can check fields of the parent schema with the same `<` prefix syntax as `if`. See [Accessing parent schema fields](#accessing-parent-schema-fields). The editor marks the field as required as soon as the parent field changes, with no need to list the parent field in `following`.
+
+```javascript
+add: {
+  projectType: {
+    label: 'Project Type',
+    type: 'select',
+    choices: [
+      { label: 'Internal', value: 'internal' },
+      { label: 'Client', value: 'client' }
+    ]
+  },
+  projectDetails: {
+    label: 'Project Details',
+    type: 'object',
+    fields: {
+      add: {
+        clientBudget: {
+          label: 'Client Budget',
+          type: 'integer',
+          // 👇 Required only for client projects
+          requiredIf: {
+            '<projectType': 'client'
+          }
+        }
+      }
     }
   }
 }
