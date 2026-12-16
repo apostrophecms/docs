@@ -20,7 +20,7 @@ While it's on, the site needs a `baseUrl` (in `app.js` or `APOS_BASE_URL`) and m
 2. The page shows which client is asking and what it will be able to do. The user approves or denies it.
 3. On approval, the client gets an access token and a refresh token. It renews the access token with the refresh token, without asking the user, until the connection expires.
 
-Users see their connected clients under **Connected tools** in the user menu, and can disconnect any of them there. Disconnecting revokes the client's tokens at once. Changing a user's password, whoever changes it, ends all of their connections the same way. Deleting a user removes all of their connections.
+Users see their connected clients under **Connected tools** in the user menu, and can disconnect any of them there. Disconnecting revokes the client's tokens at once. Changing a user's password, whoever changes it, ends all of their connections the same way. Disabling, archiving or deleting a user ends all of their connections too, and they stay ended if the user is enabled or restored later.
 
 ## Options
 
