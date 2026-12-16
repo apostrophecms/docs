@@ -17,6 +17,7 @@ Module configuration objects may use the following configuration properties. The
 | [`extend`](#extend) | String | Identify the base class module | All |
 | [`improve`](#improve) | String | Identify a module to enhance | All |
 | [`options`](#options) | Object | Configure module options | All |
+| [`enabled`](#enabled) | Boolean | Turn a module off, or back on | All |
 | [`instantiate`](#instantiate) | Boolean | Prevent a module from being fully instantiated | All |
 | [`bundle`](#bundle) | Object | Identify multiple modules to load | All |
 | [`icons`](#icons) | Object | Register a Material Design icon for the UI | All |
@@ -114,9 +115,57 @@ You should not use both `improve` and `extend` in a single module. If "improving
 
 An object used to add additional, often optional, settings to a module. There are many options available depending on the module type. See the [module configuration options page](/reference/module-api/module-options.md) for more information.
 
+### `enabled`
+
+Set to `false` to turn a module off. A module that is turned off is never instantiated: it adds no routes, tasks, event handlers, browser code or translations, and `apos.modules` has no entry for it. Other modules can still [extend](#extend) it.
+
+::: warning
+This property **should not** be set to false for most modules that ship with Apostrophe. For instance, you should **not** disable the `@apostrophecms/login` module in this way. Other modules depend on their presence. Exceptions are documented.
+:::
+
+`enabled` goes in the module's configuration, outside of `options`; it is not an option. Some modules ship with `enabled: false`; to turn one of those on, add `enabled: true` to its configuration in `app.js` or in the project-level `modules/module-name/index.js` file:
+
+<AposCodeBlock>
+
+```javascript
+import apostrophe from 'apostrophe';
+
+apostrophe({
+  root: import.meta,
+  shortName: 'my-project',
+  modules: {
+    // Ships with `enabled: false`
+    'optional-feature': {
+      enabled: true,
+      options: {
+        // The module's options, as usual
+      }
+    },
+    // Ships turned on, but this project doesn't want it
+    'unwanted-feature': {
+      enabled: false
+    }
+  }
+});
+```
+  <template v-slot:caption>
+    app.js
+  </template>
+</AposCodeBlock>
+
+Every level of the module's inheritance chain is considered, and the most specific setting wins: `app.js` over the project-level `index.js`, a project-level `index.js` over the installed module, and a subclass over its base class. So a module that extends a module with `enabled: false` is also turned off, unless it sets `enabled: true` itself. Only an explicit `false` turns a module off.
+
+Because a module that is turned off doesn't exist, code in other modules should check for it before using it, for instance `self.apos.modules['optional-feature']?.doSomething()`, or `improve` it so that the code is turned off along with it.
+
+Apostrophe warns at startup when `enabled` is set inside `options` for a module that has no such option, since that does nothing. It also warns when the project configures a module that is turned off by default, in `app.js` or with a `modules/module-name` folder, without setting `enabled` for it, since that configuration has no effect either.
+
+::: warning
+The admin UI is built once and served by every process, so the decision to turn a module off must be the same at build time and at runtime. Don't base it on anything that differs between the two, such as a value only present on some servers.
+:::
+
 ### `instantiate`
 
-Set to `false` to prevent the module from being fully instantiated in the application. The primary purpose of this option is to create a base class module that others will [extend](#extend) but that will not be used directly.
+Set to `false` to prevent the module from being fully instantiated in the application. The primary purpose of this option is to create a base class module that others will [extend](#extend) but that will not be used directly. Unlike [`enabled`](#enabled), it is only honored in `app.js` or the project-level `index.js`, and it is not inherited by subclasses.
 
 ### `bundle`
 
