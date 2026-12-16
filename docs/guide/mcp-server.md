@@ -358,7 +358,7 @@ This task shows the tools AI clients get, with the size of each definition. It l
 ### Drafts and publishing
 
 - **Writes go to the draft.** An editor reviews them in the CMS before they go live.
-- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. That removes `publish_document`, so only editors can publish drafts AI clients write. It doesn't keep every write in the draft: types that are live as soon as they're written, below, still are. The built-in assistant can still publish, unless `publishAssistant` is also `false`.
+- **AI clients are told to publish only when the user asks,** with `publish_document`, and only for types the user may publish. The server doesn't ask the user to confirm: whether the client asks first is up to the client. To stop AI clients from publishing, set the [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. That removes `publish_document`, so only editors can publish drafts AI clients write. It doesn't keep every write in the draft: types that are live as soon as they're written, below, still are. The built-in assistant can still publish, unless `publishAssistant` is also `false`.
 - **Some types are live as soon as they're written:** images, Global Styles, and any type that publishes on save or has no drafts.
 - **No tool archives or deletes a document.**
 
