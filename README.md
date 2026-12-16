@@ -66,6 +66,8 @@ For deployment to both,
 npm run deploy-all
 ```
 
+These commands only build and upload the docs. To make them live, redeploy the website that serves them, with the command the script prints at the end: `CLOUD=website-next-staging act redeploy` for staging, or `CLOUD=website-next act redeploy` for production.
+
 `npm run build` (and therefore each `npm run deploy-*` variant) also builds the site's
 Pagefind search index as a final step. See [SEARCH.md](./SEARCH.md) for how search — including
 the merged search across this site and apostrophecms.com — works and how to test it locally.
