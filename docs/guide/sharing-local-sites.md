@@ -141,6 +141,7 @@ Quick tunnels are meant for testing and sharing, so Cloudflare applies some limi
 - **Your computer must stay on.** If your computer sleeps, loses its connection, or you stop `npm run dev`, the site goes offline for everyone.
 - **Limited traffic.** A quick tunnel handles a limited number of simultaneous requests. It's fine for a few reviewers, not for load testing or a public launch.
 - **No server-sent events.** Features that rely on server-sent events don't work through a quick tunnel.
+- **Not for testing cloud AI clients against the MCP server.** In our testing, claude.ai could sign in to the [MCP server](/guide/mcp-server.md) through a quick tunnel, but every tool call then failed. Use [ngrok](https://ngrok.com) instead, as described in [Testing a cloud client](/guide/mcp-server.md#testing-a-cloud-client).
 
 If `cloudflared` reports that it can't start a quick tunnel, check for a `config.yaml` file in the `.cloudflared` folder in your home directory. Quick tunnels don't run while that file exists. Rename it temporarily, or run the tunnel from a configuration that doesn't use it.
 
