@@ -119,6 +119,10 @@ An object used to add additional, often optional, settings to a module. There ar
 
 Set to `false` to turn a module off. A module that is turned off is never instantiated: it adds no routes, tasks, event handlers, browser code or translations, and `apos.modules` has no entry for it. Other modules can still [extend](#extend) it.
 
+::: warning
+This property **should not** be set to false for most modules that ship with Apostrophe. For instance, you should **not** disable the `@apostrophecms/login` module in this way. Other modules depend on their presence. Exceptions are documented.
+:::
+
 `enabled` goes in the module's configuration, outside of `options`; it is not an option. Some modules ship with `enabled: false`; to turn one of those on, add `enabled: true` to its configuration in `app.js` or in the project-level `modules/module-name/index.js` file:
 
 <AposCodeBlock>
