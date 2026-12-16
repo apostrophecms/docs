@@ -24,6 +24,7 @@ Like the other adapters, this one registers itself at startup and is configured 
 
 - [`@apostrophecms/ai`](/reference/modules/ai.md) — the engine, and where providers are configured
 - [`@apostrophecms/ai-adapter-openai`](/reference/modules/ai-adapter-openai.md) — the Responses API adapter, preferred for OpenAI proper
+- [`@apostrophecms/ai-localize`](/reference/modules/ai-localize.md) — Smart Localization, which runs on whichever provider you configure
 
 ## Using it
 

@@ -388,6 +388,21 @@ The `update()` method is used to update data for an existing page. Note that the
 | `page` | Object | The document object that will *replace* the existing database document. |
 | `options` | Object | An options object, currently only used for internal draft state management. |
 
+### `async applyPatches(req, page, patches, options)`
+
+The `applyPatches()` method applies patches to a page in memory, as the [`PATCH` REST API route](/reference/api/pages.md#patch-api-v1-apostrophecms-page-id) does, without saving it. Use it to check whether a patch would be accepted, or to see the page it would produce. Call [`update()`](#async-update-req-page-options) afterward to save the result.
+
+The patches are applied in order. Afterward, fields the patches do not name are validated too if their `if`, `requiredIf` or dynamic `choices` depend on a field the patches changed. If the patches change the page's `type`, every field of the new page type is validated. The method throws the same errors the `PATCH` route would, and leaves `page` as the route would save it.
+
+`applyPatches()` does not move the page. The `_targetId` and `_position` properties of a patch are ignored. Use [`move()`](#async-move-req-pageid-targetid-position) to move a page.
+
+| Property | Type | Description |
+| -------- | -------- | ----------- |
+| `req` | Object | The associated request object. Using a provided `req` object is important for maintaining user role permissions. |
+| `page` | Object | The page document object. It is modified in place. |
+| `patches` | Array | An array of patch objects, in the format of a `PATCH` request body. Pass a single patch as an array of one. |
+| `options` | Object | An options object. Setting `fetchRelationships: false` skips the check that related documents exist, for trusted code that handles missing documents itself. |
+
 ### `getBrowserData(req)`
 
 The page module's implementation of [`getBrowserData`](module.md#getbrowserdata-req). This establishes the data that is used in the browser (including by the user interface). If adjusting this **remember to [*extend* this method](/reference/module-api/module-overview.md#extendmethods-self) rather than overwriting it** to avoid breaking the UI.

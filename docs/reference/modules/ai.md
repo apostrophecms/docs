@@ -38,6 +38,7 @@ AI is opt-in. Out of the box the engine ships no provider and no key, and `apos.
 - [`@apostrophecms/ai-adapter-openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md)
 - [`@apostrophecms/ai-adapter-google`](/reference/modules/ai-adapter-google.md)
 - [`@apostrophecms/ai-adapter-bedrock`](/reference/modules/ai-adapter-bedrock.md) — Anthropic, OpenAI and other vendors' models through Amazon Bedrock
+- [`@apostrophecms/ai-localize`](/reference/modules/ai-localize.md) — Smart Localization, which runs on this engine
 - [`@apostrophecms/log`](/reference/modules/log.md) — where the engine's records go
 - [`@apostrophecms/notification`](/reference/modules/notification.md) — the transport behind background job progress
 

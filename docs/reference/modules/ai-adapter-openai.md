@@ -14,6 +14,7 @@ An adapter is a thin translator for one service dialect: it turns the engine's n
 
 - [`@apostrophecms/ai`](/reference/modules/ai.md) — the engine, and where providers are configured
 - [`@apostrophecms/ai-adapter-openai-compatible`](/reference/modules/ai-adapter-openai-compatible.md) — Chat Completions, and adding a service with no adapter code
+- [`@apostrophecms/ai-localize`](/reference/modules/ai-localize.md) — Smart Localization, which runs on whichever provider you configure
 
 ## Using it
 
