@@ -238,7 +238,7 @@ When a client connects, the server sends it instructions: how to work with its t
 
 - **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request.
 - **A type's `aiWhen` option:** one line on when to use the type. A type is a module that defines one kind of content, such as the `article` piece type or the `default-page` page type. The instructions list each type with guidance, next to its name.
-- **A type's `aiHow` option:** longer rules for working with the type. To keep the instructions short, they're not included there. The instructions only note that the type has rules, and the AI client reads them with `get_guidance` before it works with the type.
+- **A type's `aiHow` option:** longer rules for working with the type. To save tokens, these rules aren't sent to the AI client until it asks for them with `get_guidance`.
 - **A field's `aiHow` option:** how to fill that field. The AI client reads it with the type's fields.
 
 [Guiding the assistant](/guide/ai-assistant.md#guiding-the-assistant) covers each one, with examples and advice on writing guidance that works.
