@@ -447,6 +447,19 @@ The `update()` is used to update data for an existing piece. Note that the secon
 | `piece` | Object | The document object that will *replace* the existing database document. |
 | `options` | Object | An options object. Setting `permissions: false` will bypass all permission checks. |
 
+### `async applyPatches(req, piece, patches, options)`
+
+The `applyPatches()` method applies patches to a piece in memory, as the [`PATCH` REST API route](/reference/api/pieces.md#patch-api-v1-piece-name-id) does, without saving it. Use it to check whether a patch would be accepted, or to see the piece it would produce. Call [`update()`](#async-update-req-piece-options) afterward to save the result.
+
+The patches are applied in order. Afterward, fields the patches do not name are validated too if their `if`, `requiredIf` or dynamic `choices` depend on a field the patches changed. The method throws the same errors the `PATCH` route would, and leaves `piece` as the route would save it.
+
+| Property | Type | Description |
+| -------- | -------- | ----------- |
+| `req` | Object | The associated request object. Using a provided `req` object is important for maintaining user role permissions. |
+| `piece` | Object | The piece document object. It is modified in place. |
+| `patches` | Array | An array of patch objects, in the format of a `PATCH` request body. Pass a single patch as an array of one. |
+| `options` | Object | An options object. Setting `fetchRelationships: false` skips the check that related documents exist, for trusted code that handles missing documents itself. |
+
 ### `getBrowserData(req)`
 
 Piece type modules' implementation of [`getBrowserData`](module.md#getbrowserdata-req). This establishes the data that is used in the browser (including by the user interface). If adjusting this **remember to [*extend* this method](/reference/module-api/module-overview.md#extendmethods-self) rather than overwriting it** to avoid breaking the UI.

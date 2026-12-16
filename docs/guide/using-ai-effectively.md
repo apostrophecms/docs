@@ -47,6 +47,8 @@ For an ApostropheCMS project, useful things to include are:
 - A link to the ApostropheCMS documentation (https://apostrophecms.com/docs/)
 - Links to relevant internal docs or architecture notes
 
+If your project uses ApostropheCMS's [built-in AI assistant](/guide/ai-assistant.md) or [MCP server](/guide/mcp-server.md), say so in the instruction file too: where the site's guidance lives, and that custom AI tools write content through the harness. The `AGENTS.md` in the [public demo project](https://github.com/apostrophecms/public-demo-multisite/blob/main/AGENTS.md) has a section you can copy.
+
 A developer working with the agent, for example, can then ask "create a new piece type for events" without specifying all of the above because the project instruction file has already told the tool how the project is organized.
 
 You do not have to write all of this before you start. An agentic tool picks up much of it from the project itself, so a practical approach is to begin working right away and add to your instruction file only where the tool guessed wrong. That saves your effort up front and avoids spending tokens restating context the tool could have inferred.
