@@ -7,7 +7,7 @@ description: "Turn on ApostropheCMS's MCP server so editors can read and edit si
 
 ApostropheCMS includes a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. With it, an AI client your team already uses, such as Claude Code or another MCP client, can find, read, create and edit your site's content.
 
-The AI client brings its own model. The MCP server never calls an AI service and never uses the site's own AI providers. It gives the client a set of tools for working with content, and runs each tool call as the user who connected the client.
+The AI client brings its own model. The MCP server never calls an AI service and never uses the site's own AI providers. It gives the client a set of tools for working with content, and runs each tool call as the user who connected the client, or with the role of the [API key](#connecting-with-an-api-key) the client sent.
 
 ::: info
 **An AI client can only do what the connected user can do.** Every tool call runs with that user's permissions. A contributor's AI client can't publish, an editor's can't touch types the editor can't edit, and no AI client can read or change users and permission groups.
@@ -78,16 +78,18 @@ Check the content type as well as the status. A `200` with `text/html` means som
 
 ### Changing the defaults
 
-Both modules work without further configuration. To change a default, set options on either module. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
+Both modules work without further configuration. To change a default, set options on them. Whether AI clients may publish is set on the [harness](/reference/modules/harness.md#options), which both the MCP server and the built-in assistant work through. For example, to stop AI clients from publishing, and to make users approve their AI clients again every week:
 
 <AposCodeBlock>
 
 ```javascript
 modules: {
   '@apostrophecms/mcp': {
-    enabled: true,
+    enabled: true
+  },
+  '@apostrophecms/harness': {
     options: {
-      publish: false
+      publishMcp: false
     }
   },
   '@apostrophecms/oauth': {
@@ -113,9 +115,13 @@ Each user connects their own AI client. The first time, the client sends them to
 2. An approval page shows which client is asking and what it will be able to do.
 3. They approve it, and the site sends them back to the client.
 
-The AI client never sees the user's password. It gets tokens that only work with the MCP server, and it renews them by itself. After 30 days the user approves it again. You can change that with the [`connectionLifetime`](/reference/modules/oauth.md#options) option of `@apostrophecms/oauth`.
+With a client that runs on the user's computer, such as Claude Code or Codex, the browser doesn't return to the site. It ends on a short page from the client saying the window can be closed. Signing in is done at that point, and the user goes back to the client.
+
+The AI client never sees the user's password. It gets tokens that only work with the MCP server, and it renews them by itself. 30 days after the user approved it, however often it was used since, they approve it again. You can change that with the [`connectionLifetime`](/reference/modules/oauth.md#options) option of `@apostrophecms/oauth`.
 
 Users see their AI clients under **Connected tools** in the user menu, and can disconnect any of them there.
+
+Signing out of the server in an AI client, or removing the server from it, doesn't always end the connection on the site. Codex, for example, only deletes its own copy of the tokens, and the connection stays active until it expires. To end a connection, disconnect it under **Connected tools**.
 
 Changing a user's password disconnects all of their AI clients, whoever changes it: the user, an admin, an email reset or the `change-password` task. Each client asks the user to log in and approve it again. Disabling, archiving or deleting a user ends all of their connections too, and they stay ended if the user is enabled or restored later.
 
@@ -130,6 +136,81 @@ claude mcp add --transport http example-site https://www.example.com/api/v1/@apo
 ```
 
 In Claude Code, run `/mcp`, choose the server, and choose **Authenticate**. Your browser opens the approval page.
+
+### Codex
+
+Add the server:
+
+```bash
+codex mcp add example-site --url https://www.example.com/api/v1/@apostrophecms/mcp
+```
+
+Codex sees that the server uses OAuth and opens the approval page right away. To sign in again later, run `codex mcp login example-site`. In a Codex session, `/mcp` shows whether the server is connected and how many tools it has. The Codex IDE extension uses the same configuration, so the server works there too.
+
+### opencode
+
+Add the server, then sign in:
+
+```bash
+opencode mcp add example-site --url https://www.example.com/api/v1/@apostrophecms/mcp
+opencode mcp auth example-site
+```
+
+`opencode mcp auth` opens the approval page. opencode runs a background service that keeps the configuration it started with, so if the server doesn't show up after you add it, run `opencode reload`. In an opencode session, `/mcps` shows whether the server is connected. It doesn't list the tools: to see them, ask the model, or use [MCP Inspector](#mcp-inspector).
+
+### GitHub Copilot in VS Code
+
+Add the server to `~/.copilot/mcp-config.json`:
+
+<AposCodeBlock>
+
+```json
+{
+  "mcpServers": {
+    "example-site": {
+      "type": "http",
+      "url": "https://www.example.com/api/v1/@apostrophecms/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+  <template v-slot:caption>
+    ~/.copilot/mcp-config.json
+  </template>
+</AposCodeBlock>
+
+Copilot only starts MCP servers once a chat is running. Open the Chat view in agent mode and send a message first. Then open the Command Palette, run **MCP: List Servers**, choose the server, and choose **Authenticate**. If you sign in before sending a message, VS Code reports that authentication failed and leaves the server stopped, even though the site approved it. In a chat, `/mcp list` shows whether the server is connected.
+
+Disconnecting Copilot under **Connected tools** ends the connection, but VS Code keeps its old sign-in and keeps trying it, and the server stays at **Starting**. To connect again:
+
+1. Stop the server from **MCP: List Servers**.
+2. Remove the site's sign-in: under the **Accounts** icon, sign out of the site's entry, or run **Authentication: Remove Dynamic Authentication Providers**.
+3. Start the server from **MCP: List Servers**, then run **MCP: List Servers** again and choose **Authenticate**.
+
+### Cursor
+
+Cursor's documentation has moved to the Grok Build name, but the app and its configuration still use the Cursor name.
+
+To add the server, choose **Open Customize** at the top of the window, then **MCPs**, then **New MCP server** at the bottom of the page. Cursor saves the server in `~/.cursor/mcp.json`. You can also write that file yourself, or `.cursor/mcp.json` in a project:
+
+<AposCodeBlock>
+
+```json
+{
+  "mcpServers": {
+    "example-site": {
+      "url": "https://www.example.com/api/v1/@apostrophecms/mcp"
+    }
+  }
+}
+```
+  <template v-slot:caption>
+    ~/.cursor/mcp.json
+  </template>
+</AposCodeBlock>
+
+The server then appears under **MCPs**. Choose **Authorize**, to the right of its name, and your browser opens the approval page. Once it's connected, the same page lists the server's tools.
 
 ### MCP Inspector
 
@@ -151,6 +232,91 @@ To connect claude.ai:
 2. Give it a name, and paste the server's full address.
 3. Choose **Connect**. claude.ai opens your site's approval page.
 
+### Sites behind Cloudflare
+
+claude.ai works with a site served through Cloudflare, as long as Cloudflare lets Anthropic's personal AI agent through. claude.ai's requests to the MCP server come from that agent, with the user agent `Claude-User`. In the Cloudflare dashboard, open the security settings for bot traffic, then **AI Crawler and Agent access policies**, and check that:
+
+- **Agents** is set to **Allow**.
+- Under **Personal Agents**, **Claude Duet, Anthropic** is set to **Allow**.
+
+A new Cloudflare site allows both. If either is set to block, the user can still sign in, but claude.ai then reports that the site refused its request, and every tool call fails. The block covers the whole site: on Cloudflare's free plan, no rule can let the agent through to the MCP server alone.
+
+Cloudflare's other bot protections on the free plan, Bot Fight Mode, Precursor and the **Training** policy, don't block claude.ai. Clients that run on your computer, such as Claude Code, aren't affected by any of these settings.
+
+## Connecting with an API key
+
+An API key lets an AI agent connect when no one is there to sign in. Examples are a scheduled content pipeline, or an agent in your own backend that drafts content for editors to review. The agent sends the key instead of going through OAuth. There's nothing to approve, and the connection doesn't end after 30 days.
+
+People connecting their own AI clients should keep using OAuth. Their changes then carry their own names and permissions, and they can disconnect a client themselves. Programs that don't use AI should use the [REST API](/reference/api/authentication.md) instead.
+
+### Setting keys
+
+Set keys in the `apiKeys` option of `@apostrophecms/mcp`. Each property of the option is a key, and its value is an object with a `username` and a `role`. Read the keys from environment variables rather than committing them:
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  options: {
+    apiKeys: {
+      [process.env.MCP_PIPELINE_KEY]: {
+        username: 'product-pipeline',
+        role: 'editor'
+      },
+      [process.env.MCP_SUPPORT_KEY]: {
+        username: 'support-drafts',
+        role: 'contributor'
+      }
+    }
+  }
+};
+```
+  <template v-slot:caption>
+    modules/@apostrophecms/mcp/index.js
+  </template>
+</AposCodeBlock>
+
+- **Each key must be at least 32 characters.** To make one, run `openssl rand -base64 48`.
+- **`username` names the key. It isn't a user of the site.** No user is loaded, and none needs to exist. The name appears wherever a user's name would: in the server's logs, the change log and the document's history.
+- **`role` alone decides what the key can do.** It's `admin`, `editor` or `contributor`. If you leave it out, it's `admin`.
+- **Give each program its own key.** You can then replace or remove one key without touching the others, and the change log shows which program made each change. Each key needs its own `username`.
+
+The site refuses to start if a key is shorter than 32 characters, has no `username`, has an unknown role, or has the same `username` as another key. This also catches an environment variable that isn't set, because the key is then too short. The error names the key by its `username`, never by the key itself.
+
+In a multisite project, each site has its own `@apostrophecms/mcp` options, so each site has its own keys. A key for one site doesn't work on another.
+
+### What a key can do
+
+| Role | Read drafts | Create and edit | Publish |
+| --- | --- | --- | --- |
+| `admin` | Yes | Yes | Yes |
+| `editor` | Yes | Yes | Yes |
+| `contributor` | Yes | Yes, as drafts | No |
+
+The rules for OAuth connections apply to keys too:
+
+- No key can read or change users or permission groups.
+- The [`publishMcp`](/reference/modules/harness.md#options) option still decides whether `publish_document` is offered.
+- A write is refused if the document was saved since the key's agent read it. Each key keeps its own record of what it read.
+
+With [Advanced Permission](https://apostrophecms.com/extensions/advanced-permission), a key gets its role's rights on every content type and in every locale. You can't limit it to particular types or locales, as you can limit a group.
+
+::: warning
+**A leaked key gives its full role, and it never expires.** Choose `contributor` or `editor` unless the agent needs `admin`. Keep keys out of your repository, including any MCP configuration file you commit.
+:::
+
+### Sending the key
+
+The agent sends the key in an `Authorization: Bearer <key>` header, to the same address OAuth clients use. Any MCP client or agent framework that lets you set a custom header for a remote server can use a key. If the client still tries to sign in, turn off OAuth for that server in the client's settings.
+
+### Replacing a key
+
+1. Add the new key beside the old one, with a different `username`, and restart the site.
+2. Switch the agent to the new key.
+3. Remove the old key, and restart the site again.
+
+To revoke a key, remove it and restart the site. There's no admin UI for keys.
+
 ## What a connected client can do
 
 The server offers up to 21 tools. The three localization tools, `get_localization`, `localize_document` and `record_localization`, are only offered on a site with more than one locale. Most of the tools are the same tools ApostropheCMS's built-in AI assistant uses, so a change made over MCP is checked and recorded exactly like one made by the assistant.
@@ -169,7 +335,7 @@ The server offers up to 21 tools. The three localization tools, `get_localizatio
 | `create_page` | Creates a page at a chosen place in the page tree. |
 | `create_piece` | Creates a piece. |
 | `update_document` | Changes fields of one or more documents, including a single widget or array item. Also changes Global Styles. |
-| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publish`](/reference/modules/mcp.md#options) option is `false`. |
+| `publish_document` | Publishes drafts, only when the user asks. Off when the [`publishMcp`](/reference/modules/harness.md#options) option is `false`. |
 | `add_widgets` | Adds widgets to an area. |
 | `move_widgets` | Moves widgets within a document. |
 | `copy_widgets` | Copies widgets into an area of the same document or another. |
@@ -179,7 +345,7 @@ The server offers up to 21 tools. The three localization tools, `get_localizatio
 | `localize_document` | Creates a document's copy in other locales, ready to translate. Never replaces an existing copy. |
 | `record_localization` | Records that a translated copy is up to date with its source. |
 
-To see the exact tools your site offers, with their inputs, ask a connected client. Every user gets the same list. In Claude Code, run `/mcp`, choose the server, and choose **View tools**. In [MCP Inspector](#mcp-inspector), open the **Tools** tab and choose **List Tools**.
+To see the exact tools your site offers, with their inputs, ask a connected client. Every user gets the same list. In Claude Code, run `/mcp`, choose the server, and choose **View tools**. In Codex, run `/mcp verbose`. In [MCP Inspector](#mcp-inspector), open the **Tools** tab and choose **List Tools**.
 
 To list them without connecting a client, run:
 
@@ -187,12 +353,12 @@ To list them without connecting a client, run:
 node app @apostrophecms/harness:list-tools --door=mcp
 ```
 
-This task shows the tools the site defines for AI clients, with the size of each definition. It doesn't apply the server's own filters, so it still lists `publish_document` when the `publish` option is `false`.
+This task shows the tools AI clients get, with the size of each definition. It lists the same tools as the server, so it leaves out `publish_document` when the `publishMcp` option is `false`.
 
 ### Drafts and publishing
 
 - **Writes go to the draft.** An editor reviews them in the CMS before they go live.
-- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` to `false`. Only editors can then publish what AI clients write. The built-in assistant can still publish.
+- **Publishing happens only when the user asks,** with `publish_document`, and only for types the user may publish. To stop AI clients from publishing, set the [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` to `false`. That removes `publish_document`, so only editors can publish drafts AI clients write. It doesn't keep every write in the draft: types that are live as soon as they're written, below, still are. The built-in assistant can still publish, unless `publishAssistant` is also `false`.
 - **Some types are live as soon as they're written:** images, Global Styles, and any type that publishes on save or has no drafts.
 - **No tool archives or deletes a document.**
 
@@ -209,7 +375,7 @@ Every write result tells the AI client whether the change is live or waiting in 
 **The site doesn't confirm large changes over MCP.** The built-in assistant asks before a change that touches many documents, but over MCP only the AI client's own approval prompt applies. A user who chose "always allow" for the server's tools isn't asked at all.
 :::
 
-Every change is in the change log, marked as made by AI, under the user's name. `get_changes` reads it back. Entries from MCP writes are kept for 60 days. You can change that with the [`changeLogExpireAfter`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
+Every change is in the change log, marked as made by AI, under the user's name, or the key's `username`. `get_changes` reads it back. Entries from MCP writes are kept for 60 days. You can change that with the [`changeLogExpireAfter`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
 
 ### What isn't available over MCP
 
@@ -230,33 +396,20 @@ An AI client that can also control a browser is told to use the site there only 
 
 `save_image_to_media` takes the file's data, not a URL, up to 10 MB by default. You can change that with the [`maxImageSize`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`.
 
+How fast that goes depends on the client. Codex and opencode can run code that reads the file and passes its data to the tool. In GitHub Copilot, the model has to write out the data itself, so even a small photo can take ten minutes or more. For those clients, it's quicker to upload images in the media library and have the AI client use them from there.
+
 ## Guiding the AI client
 
-When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. You can add guidance in three places:
+When a client connects, the server sends it instructions: how to work with its tools, then any guidance your site provides. The MCP server and the built-in assistant share that guidance, so you write it once:
 
-- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request, to the built-in assistant and MCP clients alike. See the first example below.
+- **The `guidance` option of `@apostrophecms/harness`:** text about the whole site, sent on every request.
 - **A type's `aiWhen` option:** one line on when to use the type. A type is a module that defines one kind of content, such as the `article` piece type or the `default-page` page type. The instructions list each type with guidance, next to its name.
 - **A type's `aiHow` option:** longer rules for working with the type. To save tokens, these rules aren't sent to the AI client until it asks for them with `get_guidance`.
+- **A field's `aiHow` option:** how to fill that field. The AI client reads it with the type's fields.
 
-`aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it.
+[Guiding the assistant](/guide/ai-assistant.md#guiding-the-assistant) covers each one, with examples and advice on writing guidance that works.
 
-Site-wide guidance goes on `@apostrophecms/harness`, the module behind both the built-in assistant and the MCP server:
-
-<AposCodeBlock>
-
-```javascript
-export default {
-  options: {
-    guidance: 'This is the site of a children\'s library. Write for parents, in plain language. Every event needs an age range.'
-  }
-};
-```
-  <template v-slot:caption>
-    modules/@apostrophecms/harness/index.js
-  </template>
-</AposCodeBlock>
-
-Guidance for a type goes in that type's own options:
+`aiHow` goes to MCP clients and the built-in assistant alike, so most rules for a type belong there. You only need `aiHowMcp` for the occasional rule that makes sense for an outside client alone, such as how to save an image it generated itself. MCP clients read it after `aiHow`, and the assistant never sees it:
 
 <AposCodeBlock>
 
@@ -284,6 +437,18 @@ To see the instructions exactly as AI clients receive them, run:
 node app @apostrophecms/harness:print-instructions --door=mcp
 ```
 
+### Clients that don't pass the instructions on
+
+Not every AI client gives the server's instructions to its model in full. Codex passes only the first line. GitHub Copilot doesn't pass them at all. In those clients, the model doesn't see the `guidance` option's text, and it isn't told which types have rules to read with `get_guidance`.
+
+Users of those clients can tell the model to read the rules in their own instructions file, such as `AGENTS.md` or `.github/copilot-instructions.md`:
+
+```markdown
+Before you create or change content on the ApostropheCMS site, call its get_guidance tool for the types you will work with, and follow the rules it returns.
+```
+
+That brings in each type's `aiHow` and `aiHowMcp` rules. The `guidance` option's text only reaches the model through the instructions, so rules that must hold for every client are safer in the `aiHow` of the types they apply to.
+
 ### Instructions in the AI client
 
 People can also give their own AI client instructions, for example with Claude Code's `CLAUDE.md` file and skills, or an `AGENTS.md` file. Those stay on each person's computer. The site never sees them, and other people's clients don't get them. They also can't widen what a client may do: the site checks the user's permissions on every call.
@@ -292,7 +457,7 @@ Put rules that every client must follow in the site's guidance. Leave personal p
 
 ## Testing locally
 
-Claude Code and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
+Claude Code, Codex, opencode, GitHub Copilot in VS Code, Cursor and MCP Inspector run on your computer, so they can connect to a site on `localhost` directly. Set `baseUrl` to the address you use, for example `http://localhost:3000`.
 
 ### Testing a cloud client
 
@@ -303,26 +468,22 @@ ngrok http 3000
 APOS_BASE_URL=https://<your-tunnel>.ngrok-free.app npm run dev
 ```
 
+If the login or approval page is blank or unstyled through the tunnel, Vite's development server is refusing the tunnel's hostname. Add it to `server.allowedHosts` in the [project's Vite configuration](/guide/vite.md#method-2-project-configuration-file). A leading dot allows every subdomain, so the setting still works when the tunnel's address changes:
+
+```javascript
+// apos.vite.config.js
+import { defineConfig } from '@apostrophecms/vite/vite';
+
+export default defineConfig({
+  server: {
+    allowedHosts: [ '.ngrok-free.app', 'localhost' ]
+  }
+});
+```
+
 ::: warning
-A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, didn't work for this in our testing: claude.ai could sign in through it, but every tool call then failed.
+A Cloudflare quick tunnel, which [Sharing a local site](/guide/sharing-local-sites.md) uses, doesn't work for this. Cloudflare blocks claude.ai's requests to `trycloudflare.com` addresses, so claude.ai can sign in through it, but every tool call fails. A Cloudflare Tunnel on a domain of your own works, as long as Cloudflare lets claude.ai through: see [Sites behind Cloudflare](#sites-behind-cloudflare).
 :::
-
-### Connecting without signing in
-
-For quick tests, you can skip OAuth with a development token. It's not for production: the site ignores it when `NODE_ENV` is `production`. Set `APOS_MCP_DEV_TOKEN` to a token of at least 16 characters and a username:
-
-```bash
-APOS_MCP_DEV_TOKEN=a-long-random-local-token:admin npm run dev
-```
-
-Requests that send `Authorization: Bearer a-long-random-local-token` act as that user. For example, with Claude Code:
-
-```bash
-claude mcp add --transport http local-site http://localhost:3000/api/v1/@apostrophecms/mcp \
-  --header "Authorization: Bearer a-long-random-local-token"
-```
-
-The site logs a warning at startup while the token is set.
 
 ## Troubleshooting
 
@@ -330,19 +491,21 @@ The site logs a warning at startup while the token is set.
 
 **The site stops at startup, saying OAuth doesn't support a prefix.** The MCP server can't run on a site served under a `prefix` yet. Leave it turned off on that site for now.
 
-**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was disabled, archived or deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
+**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was disabled, archived or deleted. The response's `WWW-Authenticate` header points the client back to signing in, but the user has to start that and approve the client again. They log in first only if they're no longer logged in to the site. claude.ai and ChatGPT show a button in the chat that opens the approval page. In Claude Code, run `/mcp`, choose the server, then **Authenticate**. Codex reports that the server needs authentication but doesn't sign in by itself: run `codex mcp login <server-name>`. In opencode, the model may only report that the connection closed, while `/mcps` shows **sign-in required**: run `opencode mcp auth <server-name>`. In GitHub Copilot, the model reports that the connection needs signing in again, and the server stays at **Starting**: see [GitHub Copilot in VS Code](#github-copilot-in-vs-code) to connect again.
+
+**A client that sends an API key gets a 401.** The site doesn't have that key. Check that the agent sends the same key as the site's environment variable, and that the site was restarted after the key was added. A key removed from `apiKeys` stops working at the next restart.
 
 **The client gets a 403.** The request came from a web page on another site: it carried an `Origin` header naming a host the site doesn't allow. By default, only the host in `baseUrl` is allowed. The site logs an `mcp-origin-refused` warning naming the refused origin. If that page is a client you trust, add its hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Cloud clients such as claude.ai and ChatGPT call the server from their own servers, and local clients such as Claude Code don't run in a page, so neither sends an `Origin` and neither is refused this way.
 
 **A cloud client such as claude.ai keeps loading and never connects.** It probably has only the site's address. Remove the connection and add it again with the full `/api/v1/@apostrophecms/mcp` address.
 
-**A cloud client signs in, then every tool call fails.** If the site is behind a Cloudflare quick tunnel, use ngrok instead. Otherwise, check that the site is reachable from the public internet over HTTPS.
+**claude.ai signs in, then reports that the site refused its request, or every tool call fails.** Something in front of the site is blocking claude.ai. A connection that worked before may report instead that its token expired. Through a Cloudflare quick tunnel, Cloudflare blocks every tool call: use ngrok, or a tunnel on your own domain, instead. On a site behind Cloudflare, check the settings in [Sites behind Cloudflare](#sites-behind-cloudflare). Otherwise, check that the site is reachable from the public internet over HTTPS, and that no firewall in front of it blocks the user agent `Claude-User`.
 
 **A write is refused because the document is being edited.** Someone, possibly the same user, has the document open in edit mode or an editing dialog. Close it, or exit edit mode, then ask the client to try again.
 
 **A write is refused because the document changed.** Someone saved it after the client read it. The client should read it again, and ask before overwriting another user's change.
 
-**`publish_document` isn't listed.** The [`publish`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp` is `false`.
+**`publish_document` isn't listed.** The [`publishMcp`](/reference/modules/harness.md#options) option of `@apostrophecms/harness` is `false`.
 
 **Saving an image takes a very long time, or fails partway.** `save_image_to_media` takes the file as base64 text. A client that writes that text out itself, rather than with a tool, is slow and error-prone for anything but a tiny image. A client that can run code, such as Claude Code, should encode the file with a tool, for example a line of Python; ask it to if it doesn't. A client that can't run code, such as a claude.ai chat in incognito mode, can still use the other tools, but can't practically upload images.
 

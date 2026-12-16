@@ -47,6 +47,8 @@ For an ApostropheCMS project, useful things to include are:
 - A link to the ApostropheCMS documentation (https://apostrophecms.com/docs/)
 - Links to relevant internal docs or architecture notes
 
+If your project uses ApostropheCMS's [built-in AI assistant](/guide/ai-assistant.md) or [MCP server](/guide/mcp-server.md), say so in the instruction file too: where the site's guidance lives, and that custom AI tools write content through the harness. The `AGENTS.md` in the [public demo project](https://github.com/apostrophecms/public-demo-multisite/blob/main/AGENTS.md) has a section you can copy.
+
 A developer working with the agent, for example, can then ask "create a new piece type for events" without specifying all of the above because the project instruction file has already told the tool how the project is organized.
 
 You do not have to write all of this before you start. An agentic tool picks up much of it from the project itself, so a practical approach is to begin working right away and add to your instruction file only where the tool guessed wrong. That saves your effort up front and avoids spending tokens restating context the tool could have inferred.
@@ -58,6 +60,47 @@ For new projects, start with the ApostropheCMS CLI whenever possible (`npm creat
 ::: tip
 The ApostropheCMS docs themselves are a useful starting point for what to include. Linking to the [ApostropheCMS docs homepage](https://apostrophecms.com/docs/) as well as any relevant guide pages in your context file gives AI tools a reliable reference for Apostrophe-specific patterns.
 :::
+
+## Add ApostropheCMS skills for AI guidance and branding
+
+The [AI assistant](/guide/ai-assistant.md) and the [MCP server](/guide/mcp-server.md) work only as well as what your project tells them. A skill is a file of instructions that an AI coding tool reads when a task calls for it. We provide two skills that teach your tool to do this setup well:
+
+- **`apostrophe-ai-guidance`** writes or reviews your project's AI guidance: the `guidance` option of `@apostrophecms/harness`, and `aiWhen` and `aiHow` on your types and fields. It writes only what the model can't learn from your schema, such as the order of the areas in a template and the labels editors use for stored values, so the guidance stays short.
+- **`apostrophe-branding`** applies a brand and design system. It checks that Global Styles carry your design tokens and that widgets, CSS and templates follow them. It then brands the site from a tokens file, a style guide or a brand document, and shows you every change before it writes.
+
+Each skill recommends the other, and both work from your code. With the site's MCP server connected, they also check their work as the model sees it. Both skills handle standard, Astro and multisite projects.
+
+Download each skill into its own folder under `.agents/skills/` in your project:
+
+| Skill | Download | Save as |
+| --- | --- | --- |
+| AI guidance | [SKILL.md](/docs/skills/apostrophe-ai-guidance/SKILL.md){download="SKILL.md"} | `.agents/skills/apostrophe-ai-guidance/SKILL.md` |
+| Branding | [SKILL.md](/docs/skills/apostrophe-branding/SKILL.md){download="SKILL.md"} | `.agents/skills/apostrophe-branding/SKILL.md` |
+
+Or from the project root:
+
+```sh
+mkdir -p .agents/skills/apostrophe-ai-guidance .agents/skills/apostrophe-branding
+curl -o .agents/skills/apostrophe-ai-guidance/SKILL.md https://apostrophecms.com/docs/skills/apostrophe-ai-guidance/SKILL.md
+curl -o .agents/skills/apostrophe-branding/SKILL.md https://apostrophecms.com/docs/skills/apostrophe-branding/SKILL.md
+```
+
+Then point to them from your project instruction file, so every tool finds them whatever folders it reads skills from:
+
+<AposCodeBlock>
+
+```markdown
+## Skills
+
+- Before writing or reviewing AI guidance (`guidance`, `aiWhen`, `aiHow`), read `.agents/skills/apostrophe-ai-guidance/SKILL.md`.
+- Before branding the site, or changing Global Styles or widget styles, read `.agents/skills/apostrophe-branding/SKILL.md`.
+```
+  <template v-slot:caption>
+    AGENTS.md
+  </template>
+</AposCodeBlock>
+
+Then ask your tool for the task, for example "Write the AI guidance for this project" or "Check whether the site follows our style guide." For branding, have the tokens file or style guide ready if you have one.
 
 ## Working effectively with in-project tools
 
