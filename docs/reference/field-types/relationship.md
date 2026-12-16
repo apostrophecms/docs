@@ -6,6 +6,8 @@ The `_id` values for the related docs are stored in an array. When ready to be u
 
 For instance, a website may have `pizza` pieces with a `relationship` field named `_toppings` that relates them to `topping` pieces. The topping `_id` values will be stored on `toppingsIds` in the database. In the template and in API responses, the related topping piece data will be available as the `pizza._toppings` array property of each product.
 
+A relationship holds each related document only once. If the same document is selected again, or appears more than once in data submitted through the REST APIs or an import, only its first occurrence is kept, in its original position. To show the same item more than once, use an [`array`](/reference/field-types/array.md) field whose items each contain a relationship.
+
 ## Module field definition
 
 The field name must begin with an underscore (`_`). This indicates that the ultimate value is not stored in the database, but is populated when needed.

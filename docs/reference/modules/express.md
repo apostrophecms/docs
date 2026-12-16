@@ -15,7 +15,7 @@ This module initializes the Express framework, which Apostrophe uses and extends
 |`address` | String | Apostrophe listens for connections on all interfaces unless this option is set to another address. If the `ADDRESS` environment variable is set, it is used instead. |
 |`apiKeys` | Object | Configure API keys for request authentication. See [the authentication guide](/reference/api/authentication.md#api-keys) for more. |
 |`bodyParser` | Object | The `json` and `urlencoded` properties of this object are merged with Apostrophe's default options to be passed to the [`body-parser` npm module's](https://www.npmjs.com/package/body-parser) `json` and `urlencoded` methods. |
-|`csrf` | Boolean/Object | Set to `false` to disable CSRF protection or to an object with a `name` property to customize the CSRF cookie name. See below. |
+|`csrf` | Boolean/Object | Set to `false` to disable CSRF protection, or to an object with a `name` property to customize the CSRF cookie name and an `allowedOrigins` array to accept requests from other origins of the same site. See below. |
 |`expressBearerToken` | Object | An options object passed to [`express-bearer-token`](https://www.npmjs.com/package/express-bearer-token) for the bearer token middleware. |
 |`port` | Integer | Apostrophe listens for connections on port `3000` unless this option is set to another port. If the `PORT` environment variable is set, it is used instead. |
 |`session` | Object | Properties of the `session` option are used to create the session middleware. See below. |
@@ -76,6 +76,26 @@ Be sure to install `connect-redis`, or the store of your choice, as an npm depen
 By default, Apostrophe implements [CSRF protection](https://en.wikipedia.org/wiki/Cross-site_request_forgery) via an `XSRF-TOKEN` cookie. All non-safe HTTP requests (not `GET`, `HEAD`, `OPTIONS` or `TRACE`) automatically receive protection via CSRF middleware, which rejects requests in which the CSRF token does not match the header. *If the request was made with a valid API key or bearer token it bypasses this check.*
 
 If the `csrf` option is set to `false`, CSRF protection is disabled. **This is not recommended.** Set this option to an object with a `name` property to set that property's value as the CSRF cookie name.
+
+Requests from a page on another origin are also rejected when the browser identifies them as such through the `Sec-Fetch-Site` header. This includes "same-site" origins, such as a sibling subdomain. If a separate front end on another origin legitimately makes these requests with the user's cookies, list its origin in the `allowedOrigins` subproperty:
+
+<AposCodeBlock>
+
+  ```javascript
+  export default {
+    options: {
+      csrf: {
+        allowedOrigins: [ 'https://www.example.com' ]
+      }
+    }
+  };
+  ```
+  <template v-slot:caption>
+    modules/@apostrophecms/express/index.js
+  </template>
+</AposCodeBlock>
+
+The same rule applies to logins that create a session: a session login submitted from a page on another origin is refused unless that origin is listed in `allowedOrigins`. Logins that request a bearer token, requests from clients that are not browsers, and external front ends such as Astro, which forward requests from their own origin, are not affected.
 
 You can configure exceptions to CSRF protection by setting the [`csrfExceptions` option](/reference/module-api/module-options.md#csrfexceptions) of any module to an array of route names specific to that module, or URLs (starting with `/`). Exceptions may use [Minimatch](https://github.com/isaacs/minimatch) wildcards (`*` and `**`).
 

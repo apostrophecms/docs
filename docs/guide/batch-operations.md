@@ -218,6 +218,10 @@ This step may not be obvious, but since Apostrophe documents have versions in va
   - an iterator function (more on that below)
   - an options object, which we always use to include to define the `action` name for client-side event handlers
 
+  The job belongs to the user who made the request: only that user can check its progress, read its results or cancel it. To give it to a different user, pass their `_id` as the `userId` option. A job started without a logged-in user, for instance by a command line task, can be checked and canceled by admins only. The same applies to jobs started with the job module's `run` method.
+
+  The `messages` object, including its `icon` and `resultsEventName` properties, is sent by the browser along with the request. Only string values in it are used; any other value is ignored.
+
 ```javascript
 async function resetter (req, id) {
   const piece = await self.findOneForEditing(req, { _id: id });
