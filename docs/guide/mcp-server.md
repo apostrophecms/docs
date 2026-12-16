@@ -119,7 +119,7 @@ The AI client never sees the user's password. It gets tokens that only work with
 
 Users see their AI clients under **Connected tools** in the user menu, and can disconnect any of them there.
 
-Changing a user's password disconnects all of their AI clients, whoever changes it: the user, an admin, an email reset or the `change-password` task. Each client asks the user to log in and approve it again. Deleting a user removes all of their connections.
+Changing a user's password disconnects all of their AI clients, whoever changes it: the user, an admin, an email reset or the `change-password` task. Each client asks the user to log in and approve it again. Disabling, archiving or deleting a user ends all of their connections too, and they stay ended if the user is enabled or restored later.
 
 These clients have been tested with the server. Any client that supports remote MCP servers over Streamable HTTP with OAuth should work.
 
@@ -317,7 +317,7 @@ The site logs a warning at startup while the token is set.
 
 **The site stops at startup, saying OAuth doesn't support a prefix.** The MCP server can't run on a site served under a `prefix` yet. Leave it turned off on that site for now.
 
-**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
+**The client gets a 401.** It has no token, or its token is no longer valid: it expired, the user disconnected the client under **Connected tools**, the user's password changed, the connection passed its `connectionLifetime`, or the user was disabled, archived or deleted. The response's `WWW-Authenticate` header points the client back to signing in, and most clients start that again by themselves. In Claude Code, run `/mcp` and authenticate again.
 
 **The client gets a 403.** The request came from a web page on another site: it carried an `Origin` header naming a host the site doesn't allow. By default, only the host in `baseUrl` is allowed. The site logs an `mcp-origin-refused` warning naming the refused origin. If that page is a client you trust, add its hostname to the [`allowedOrigins`](/reference/modules/mcp.md#options) option of `@apostrophecms/mcp`. Cloud clients such as claude.ai and ChatGPT call the server from their own servers, and local clients such as Claude Code don't run in a page, so neither sends an `Origin` and neither is refused this way.
 
