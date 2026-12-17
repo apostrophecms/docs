@@ -11,7 +11,7 @@ So what are the advantages of Apostrophe, and how do they make CMS development m
 
 ## **One programming language: no context switching**
 
-Apostrophe is written entirely in JavaScript. Server-side, Apostrophe is powered by the Node.js runtime environment. The editor and administration experience is delivered by the popular Vue.js framework. No switching between languages means less mental work for the developer.
+Apostrophe is written entirely in JavaScript. Server-side, Apostrophe is powered by the Node.js runtime environment. Unless you choose to use Apostrophe as a headless CMS, the editor and administration experience is delivered by the popular Vue.js framework. No switching between languages means less mental work for the developer.
 
 ### **JavaScript is ubiquitous**
 
