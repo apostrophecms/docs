@@ -41,7 +41,9 @@ ApostropheCMS is open source under the MIT license. You run it on your own serve
 
 ## **Performance**
 
-Because ApostropheCMS is written in JavaScript on both the front and the back end, it can leverage Node.js, which is powered by the same open-source "v8" runtime that powers Chrome.
+Because ApostropheCMS is written in JavaScript on both the front and the back end, it can leverage Node.js, which is powered by the same open-source "v8" runtime that powers Chrome. Due to browser competition, the performance of v8 is far superior to that of PHP.
+
+The way ApostropheCMS stores content helps too. A page is saved as a single document, with its areas and widgets nested inside it, so loading the page doesn't mean piecing it together from many database tables. MongoDB was designed for this kind of structured document, and ApostropheCMS stores content the same way in PostgreSQL and SQLite, using their built-in JSON support. See [Choosing a database](/guide/choosing-a-database.md) for help picking one.
 
 ApostropheCMS also holds up under load. When many visitors request the same content at the same time, Apostrophe [computes it only once](/guide/caching.md) and sends the result to all of them. With Astro, you can also [publish your site as a static build](/tutorials/astro/static-builds-with-apostrophecms-astro.md).
 
