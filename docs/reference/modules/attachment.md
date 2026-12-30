@@ -19,6 +19,7 @@ This reference is unusual compared to other reference pages in that it documents
 |---|---|---|
 | [`fileGroups`](#filegroups) | Array | Assigns uploaded files to either an 'image' or 'office' category to allow for upload and manipulation. |
 | [`addFileGroups`](#addfilegroups) | Array | Allows addition of extension(s) to existing groups or creation of new groups. |
+| [`scaleInBrowser`](#scaleinbrowser) | Boolean | If `true`, the admin UI scales large images down in the browser before uploading them. Defaults to `false`. |
 | [`svgSanitizationLimits`](#svgsanitizationlimits) | Object | Limits the memory and time that sanitizing an uploaded SVG file may take. |
 
 ### `fileGroups`
@@ -153,6 +154,39 @@ This example will make a new group, `logfiles`, but leave the `images` and `offi
 
 ::: info
 A single `addFileGroups` option can be used to both alter existing groups and add new groups by passing multiple objects in the array.
+:::
+
+### `scaleInBrowser`
+
+By default, the full size original of every image is uploaded, and the server creates the smaller sizes from it. Processing very large images takes a lot of memory and time. If this option is `true`, the admin UI first scales each image down in the browser, so that it fits within the dimensions of the largest (widest) of the configured [`imageSizes`](#imagesizes), and uploads the result. The aspect ratio does not change. With the default sizes, a 6000x4000 photo is uploaded as a 1600x1067 image.
+
+<AposCodeBlock>
+
+```javascript
+export default {
+  options: {
+    scaleInBrowser: true
+  }
+};
+```
+<template v-slot:caption>
+modules/@apostrophecms/attachment/index.js
+</template>
+</AposCodeBlock>
+
+The option applies to the file extensions in the `images` [file group](#filegroups), with these exceptions, which are uploaded unchanged:
+
+- Images that already fit.
+- GIF files, which may be animated, and animated WebP files. Scaling them in the browser would remove the animation.
+- SVG files, which are vector images.
+- Images the browser is not able to read. The server accepts or rejects these as usual.
+
+::: warning
+When this option is on, the full size original never reaches the server. The `original` version of the image is the scaled one, and crops are made from it, so a tight crop has less detail than it would otherwise. If you add a larger image size later, images that were already uploaded will not have the detail to fill it.
+:::
+
+::: info
+Only uploads made through the admin UI are scaled in the browser. Images uploaded through the REST API or inserted by server-side code are not affected.
 :::
 
 ### `svgSanitizationLimits`
